@@ -4,6 +4,16 @@
 
 ---
 
+## [v1.1.1] - 2026-11-24 (Physical Equipment Network Topology SVG Visualizer)
+
+### 🎨 시각화 고도화 (Enhanced)
+* **`ems-server/static/index.html` (실물 장비 기반 인터랙티브 네트워크 구성도 추가)**
+  * STAGE 1(BGP 경계 라우터) ~ STAGE 2(2U COTS Pre-Firewall S/W IDS/IPS) ~ STAGE 3(차세대 방화벽 NGFW) ~ STAGE 4(L3 코어 스위치 & SSL/TAP) ~ STAGE 5(보호 서버군 3단 블레이드 & SIEM/SOAR/CTI) 물리 장비 형상 SVG 구성도 구현
+  * 데이터 플레인 인라인 케이블(WAN→IPS→NGFW→Switch→Server) 실시간 패킷 흐름 애니메이션 및 IPS ON/OFF 상태에 따른 케이블 색상·방화벽 세션 게이지 바 실시간 동기화(`syncTopologySvg`)
+  * 하단 Out-of-Band 연동 버스(BGP Flowspec Blackhole, East-West TAP 6.4G 미러링, SOC SIEM/SOAR 양방향 XDP 차단 버스) 시각화
+
+---
+
 ## [v1.1.0] - 2026-11-21 (Full-Stack SOC EMS Server & Architecture Telemetry Release)
 
 ### 🚀 신규 구현 및 문서화 (Added & Enhanced)

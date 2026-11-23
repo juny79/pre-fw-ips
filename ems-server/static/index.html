@@ -40,6 +40,29 @@
     .flow-arrow {
       animation: flowPulse 1.4s infinite ease-in-out;
     }
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+    .wire-flow {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 0.7s linear infinite;
+    }
+    .wire-flow-fast {
+      stroke-dasharray: 6 5;
+      animation: dashFlow 0.35s linear infinite;
+    }
+    .wire-flow-reverse {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite reverse;
+    }
+    .topo-node {
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+    .topo-node:hover {
+      filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
+    }
   </style>
 </head>
 <body class="p-4 m-0 antialiased select-none">
@@ -189,6 +212,263 @@
           <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>Elephant Flow Fast-Shunt</span>
           <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block"></span>L7 검증 완료 정상 트래픽</span>
         </div>
+      </div>
+
+      <!-- Interactive Physical Equipment Network Topology Diagram (SVG) -->
+      <div class="card-sub rounded-lg p-2 overflow-x-auto">
+        <svg id="topo-svg" viewBox="0 0 1320 275" class="w-full min-w-[980px] h-auto block" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="chassisGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="ipsGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0c4a6e"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="fwGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#3f1d2b"/>
+              <stop offset="100%" stop-color="#171723"/>
+            </linearGradient>
+            <marker id="arr-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+            </marker>
+            <marker id="arr-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+            </marker>
+            <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+            </marker>
+          </defs>
+
+          <!-- Background Zone Framing -->
+          <rect x="8" y="8" width="186" height="196" rx="8" fill="#0f172a" stroke="#1e293b" stroke-dasharray="4 3"/>
+          <text x="18" y="24" fill="#64748b" font-size="10" font-family="monospace">ZONE 1 · EXTERNAL WAN</text>
+
+          <rect x="234" y="8" width="276" height="196" rx="8" fill="#082f49" fill-opacity="0.28" stroke="#0284c7" stroke-width="1.2"/>
+          <text x="246" y="24" fill="#38bdf8" font-size="10" font-weight="bold" font-family="monospace">ZONE 2 · 1차 방어선 (PRE-FW IPS)</text>
+
+          <rect x="550" y="8" width="188" height="196" rx="8" fill="#0f172a" stroke="#1e293b" stroke-dasharray="4 3"/>
+          <text x="562" y="24" fill="#64748b" font-size="10" font-family="monospace">ZONE 3 · 2차 방어선 (NGFW)</text>
+
+          <rect x="778" y="8" width="184" height="196" rx="8" fill="#0f172a" stroke="#1e293b" stroke-dasharray="4 3"/>
+          <text x="790" y="24" fill="#64748b" font-size="10" font-family="monospace">ZONE 4 · CORE BACKBONE</text>
+
+          <rect x="1002" y="8" width="310" height="258" rx="8" fill="#0f172a" stroke="#1e293b" stroke-dasharray="4 3"/>
+          <text x="1014" y="24" fill="#64748b" font-size="10" font-family="monospace">ZONE 5 · PROTECTED SERVERS &amp; SOC</text>
+
+          <!-- ==================== INTER-STAGE CABLES ==================== -->
+          <!-- Cable 1->2: WAN to Pre-FW IPS (Raw Mixed Traffic) -->
+          <line x1="184" y1="108" x2="246" y2="108" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+          <line id="svg-cable-1-2" x1="184" y1="108" x2="246" y2="108" stroke="#ef4444" stroke-width="3" class="wire-flow-fast" marker-end="url(#arr-red)"/>
+          <rect x="188" y="83" width="54" height="16" rx="3" fill="#0b0f19" stroke="#334155"/>
+          <text id="svg-lbl-1-2" x="215" y="94" text-anchor="middle" fill="#f87171" font-size="10" font-weight="bold" font-family="monospace">40.0G</text>
+
+          <!-- Cable 2->3: Pre-FW IPS to NGFW (Cleansed or Bypassed) -->
+          <line x1="500" y1="108" x2="562" y2="108" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+          <line id="svg-cable-2-3" x1="500" y1="108" x2="562" y2="108" stroke="#10b981" stroke-width="3" class="wire-flow" marker-end="url(#arr-green)"/>
+          <rect x="504" y="83" width="54" height="16" rx="3" fill="#0b0f19" stroke="#334155"/>
+          <text id="svg-lbl-2-3" x="531" y="94" text-anchor="middle" fill="#34d399" font-size="10" font-weight="bold" font-family="monospace">14.0G</text>
+
+          <!-- Cable 3->4: NGFW to Core Switch -->
+          <line x1="728" y1="108" x2="790" y2="108" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+          <line id="svg-cable-3-4" x1="728" y1="108" x2="790" y2="108" stroke="#10b981" stroke-width="3" class="wire-flow" marker-end="url(#arr-green)"/>
+          <rect x="732" y="83" width="54" height="16" rx="3" fill="#0b0f19" stroke="#334155"/>
+          <text id="svg-lbl-3-4" x="759" y="94" text-anchor="middle" fill="#34d399" font-size="10" font-weight="bold" font-family="monospace">14.0G</text>
+
+          <!-- Cable 4->5: Core Switch to Server Rack -->
+          <line x1="952" y1="95" x2="1018" y2="95" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+          <line id="svg-cable-4-5" x1="952" y1="95" x2="1018" y2="95" stroke="#10b981" stroke-width="2.5" class="wire-flow" marker-end="url(#arr-green)"/>
+          <text x="985" y="86" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="monospace">VLAN 102/200</text>
+
+          <!-- Out-of-Band Feedback Bus (Bottom): IPS <-> SIEM/SOAR/CTI & BGP Flowspec & East-West TAP -->
+          <!-- BGP Flowspec Feedback (IPS -> WAN Router) -->
+          <path d="M 310 198 L 310 232 L 102 232 L 102 194" fill="none" stroke="#f59e0b" stroke-width="1.8" class="wire-flow" marker-end="url(#arr-amber)"/>
+          <rect x="148" y="222" width="122" height="18" rx="3" fill="#0b0f19" stroke="#78350f"/>
+          <text x="209" y="234" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-family="monospace">BGP Flowspec Blackhole</text>
+
+          <!-- East-West TAP Mirroring (Core Switch -> IPS) -->
+          <path d="M 870 194 L 870 222 L 430 222 L 430 198" fill="none" stroke="#a855f7" stroke-width="1.8" class="wire-flow" marker-end="url(#arr-sky)"/>
+          <rect x="590" y="213" width="136" height="17" rx="3" fill="#0b0f19" stroke="#581c87"/>
+          <text x="658" y="224" text-anchor="middle" fill="#c084fc" font-size="9.5" font-family="monospace">East-West TAP (6.4G)</text>
+
+          <!-- IPS <-> SOC (SIEM/SOAR/CTI) Telemetry & XDP Block Bus -->
+          <path d="M 372 198 L 372 252 L 1018 252" fill="none" stroke="#38bdf8" stroke-width="2" class="wire-flow" marker-end="url(#arr-sky)"/>
+          <rect x="572" y="242" width="290" height="18" rx="3" fill="#0b0f19" stroke="#0369a1"/>
+          <text x="717" y="254" text-anchor="middle" fill="#38bdf8" font-size="9.5" font-family="monospace">SOC Bus: Compressed CEF/PCAP ➔ SIEM/SOAR ⇄ XDP Block (3.4ms)</text>
+
+          <!-- ==================== STAGE 1: WAN / BGP ROUTER CHASSIS ==================== -->
+          <g class="topo-node" onclick="selectStage('stage1')" id="svg-node-stage1">
+            <!-- Internet Cloud Badge -->
+            <ellipse cx="102" cy="52" rx="44" ry="15" fill="#1e293b" stroke="#475569" stroke-width="1.2"/>
+            <text x="102" y="56" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="monospace">ISP / INTERNET</text>
+            <line x1="102" y1="67" x2="102" y2="82" stroke="#64748b" stroke-width="2"/>
+
+            <!-- Router 1U/2U Physical Chassis -->
+            <rect x="22" y="82" width="160" height="68" rx="6" fill="url(#chassisGrad)" stroke="#475569" stroke-width="1.5"/>
+            <!-- Router Front Bezel & Ports -->
+            <rect x="30" y="92" width="144" height="22" rx="3" fill="#0b0f19" stroke="#334155"/>
+            <circle cx="40" cy="103" r="3" fill="#10b981"/>
+            <circle cx="50" cy="103" r="3" fill="#38bdf8"/>
+            <!-- SFP+ Optical Ports -->
+            <rect x="64" y="97" width="14" height="12" rx="1" fill="#1e293b" stroke="#64748b"/>
+            <rect x="82" y="97" width="14" height="12" rx="1" fill="#1e293b" stroke="#64748b"/>
+            <rect x="100" y="97" width="14" height="12" rx="1" fill="#1e293b" stroke="#64748b"/>
+            <rect x="118" y="97" width="14" height="12" rx="1" fill="#1e293b" stroke="#64748b"/>
+            <!-- Router Crossing Arrows Icon -->
+            <text x="152" y="107" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="bold">⇄</text>
+            <text x="102" y="130" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="bold">BGP Edge Router</text>
+            <text id="svg-st1-sub" x="102" y="143" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-family="monospace">40.0G / 58.8 Mpps</text>
+
+            <!-- Status Pill -->
+            <rect x="36" y="160" width="132" height="22" rx="4" fill="#1e293b" stroke="#334155"/>
+            <text id="svg-st1-pill" x="102" y="174" text-anchor="middle" fill="#34d399" font-size="9.5" font-family="monospace">● Flowspec: 2 Prefixes</text>
+          </g>
+
+          <!-- ==================== STAGE 2: PRE-FIREWALL S/W IDS/IPS (2U RACK APPLIANCE) ==================== -->
+          <g class="topo-node" onclick="selectStage('stage2')" id="svg-node-stage2">
+            <!-- 2U Server Chassis -->
+            <rect id="svg-ips-chassis" x="248" y="38" width="250" height="154" rx="7" fill="url(#ipsGrad)" stroke="#38bdf8" stroke-width="2"/>
+            <!-- Rack Ears -->
+            <rect x="243" y="46" width="5" height="138" rx="1" fill="#334155"/>
+            <rect x="498" y="46" width="5" height="138" rx="1" fill="#334155"/>
+
+            <!-- Front Panel Header -->
+            <rect x="256" y="46" width="234" height="22" rx="3" fill="#0b0f19" stroke="#0369a1"/>
+            <circle id="svg-ips-led" cx="266" cy="57" r="3.5" fill="#10b981"/>
+            <text x="276" y="61" fill="#38bdf8" font-size="10.5" font-weight="bold" font-family="monospace">PRE-FW S/W IDS/IPS (2U COTS)</text>
+            <text id="svg-ips-mode-txt" x="484" y="60" text-anchor="end" fill="#10b981" font-size="9" font-weight="bold" font-family="monospace">INLINE</text>
+
+            <!-- Bypass NIC Hardware Bar -->
+            <rect x="256" y="73" width="234" height="20" rx="3" fill="#1e293b" stroke="#475569"/>
+            <text x="263" y="86" fill="#cbd5e1" font-size="9" font-family="monospace">Bypass NIC</text>
+            <rect x="330" y="77" width="44" height="12" rx="2" fill="#0f172a" stroke="#10b981"/>
+            <text x="352" y="86" text-anchor="middle" fill="#34d399" font-size="8.5" font-family="monospace">RX 40G</text>
+            <rect x="382" y="77" width="44" height="12" rx="2" fill="#0f172a" stroke="#38bdf8"/>
+            <text x="404" y="86" text-anchor="middle" fill="#38bdf8" font-size="8.5" font-family="monospace">TX 40G</text>
+            <text id="svg-ips-relay" x="484" y="86" text-anchor="end" fill="#34d399" font-size="8.5" font-family="monospace">Relay:OK</text>
+
+            <!-- Internal 3-Tier Software Blades -->
+            <rect x="256" y="98" width="74" height="46" rx="4" fill="#0f172a" stroke="#0284c7"/>
+            <text x="293" y="111" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="bold" font-family="monospace">Tier 1 XDP</text>
+            <text id="svg-ips-t1" x="293" y="125" text-anchor="middle" fill="#f87171" font-size="9.5" font-weight="bold" font-family="monospace">-25.2G</text>
+            <text x="293" y="137" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">eBPF LPM</text>
+
+            <rect x="336" y="98" width="74" height="46" rx="4" fill="#0f172a" stroke="#0284c7"/>
+            <text x="373" y="111" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="bold" font-family="monospace">Tier 2 DPI</text>
+            <text id="svg-ips-t2" x="373" y="125" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-weight="bold" font-family="monospace">-0.8G</text>
+            <text x="373" y="137" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">Rust+RCU</text>
+
+            <rect x="416" y="98" width="74" height="46" rx="4" fill="#0f172a" stroke="#0284c7"/>
+            <text x="453" y="111" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="bold" font-family="monospace">Tier 3 AI</text>
+            <text id="svg-ips-t3" x="453" y="125" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="bold" font-family="monospace">JA4/ONNX</text>
+            <text x="453" y="137" text-anchor="middle" fill="#64748b" font-size="8" font-family="monospace">PCAP Buf</text>
+
+            <!-- Bottom Status / Mitigation Readout -->
+            <rect x="256" y="150" width="234" height="34" rx="4" fill="#0b0f19" stroke="#1e293b"/>
+            <text id="svg-ips-mitig" x="373" y="164" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="bold" font-family="monospace">99.9% 악성 사전 소멸 (지연 38.4μs)</text>
+            <text id="svg-ips-shunt" x="373" y="177" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-family="monospace">Elephant Shunt: 5.2G | 32-Core RSS</text>
+          </g>
+
+          <!-- ==================== STAGE 3: NEXT-GEN FIREWALL (NGFW) ==================== -->
+          <g class="topo-node" onclick="selectStage('stage3')" id="svg-node-stage3">
+            <!-- Brick-Wall Security Appliance Chassis -->
+            <rect id="svg-fw-chassis" x="564" y="54" width="162" height="114" rx="6" fill="url(#fwGrad)" stroke="#10b981" stroke-width="1.8"/>
+            <!-- Brick Wall Visual Pattern -->
+            <rect x="574" y="64" width="142" height="28" rx="3" fill="#0b0f19" stroke="#475569"/>
+            <g stroke="#ef4444" stroke-opacity="0.55" stroke-width="1">
+              <line x1="574" y1="73" x2="716" y2="73"/>
+              <line x1="574" y1="82" x2="716" y2="82"/>
+              <line x1="600" y1="64" x2="600" y2="73"/>
+              <line x1="635" y1="64" x2="635" y2="73"/>
+              <line x1="670" y1="64" x2="670" y2="73"/>
+              <line x1="618" y1="73" x2="618" y2="82"/>
+              <line x1="653" y1="73" x2="653" y2="82"/>
+              <line x1="688" y1="73" x2="688" y2="82"/>
+            </g>
+            <text x="645" y="109" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="bold">차세대 방화벽 (NGFW)</text>
+            <text id="svg-fw-cpu" x="645" y="124" text-anchor="middle" fill="#34d399" font-size="10" font-family="monospace">CPU 22.3% | Sess 17.9%</text>
+
+            <!-- Session Table Gauge Bar inside Firewall -->
+            <rect x="576" y="133" width="138" height="8" rx="4" fill="#0b0f19" stroke="#334155"/>
+            <rect id="svg-fw-bar" x="576" y="133" width="25" height="8" rx="4" fill="#10b981"/>
+            <text id="svg-fw-status" x="645" y="157" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="bold" font-family="monospace">● OPTIMAL (세션 보호됨)</text>
+          </g>
+
+          <!-- ==================== STAGE 4: CORE L3 SWITCH & SSL/TAP ==================== -->
+          <g class="topo-node" onclick="selectStage('stage4')" id="svg-node-stage4">
+            <!-- Core Switch 1U Chassis -->
+            <rect x="792" y="54" width="158" height="62" rx="6" fill="url(#chassisGrad)" stroke="#475569" stroke-width="1.5"/>
+            <!-- 8x Switch Ethernet/Fiber Ports -->
+            <rect x="802" y="64" width="138" height="18" rx="2" fill="#0b0f19" stroke="#334155"/>
+            <g fill="#10b981">
+              <rect x="808" y="68" width="10" height="10" rx="1"/>
+              <rect x="823" y="68" width="10" height="10" rx="1"/>
+              <rect x="838" y="68" width="10" height="10" rx="1"/>
+              <rect x="853" y="68" width="10" height="10" rx="1"/>
+              <rect x="868" y="68" width="10" height="10" rx="1"/>
+              <rect x="883" y="68" width="10" height="10" rx="1"/>
+              <rect x="898" y="68" width="10" height="10" rx="1"/>
+              <rect x="913" y="68" width="10" height="10" rx="1"/>
+            </g>
+            <text x="871" y="99" text-anchor="middle" fill="#f1f5f9" font-size="11" font-weight="bold">L3 Core Switch</text>
+            <text id="svg-sw-drop" x="871" y="111" text-anchor="middle" fill="#34d399" font-size="9" font-family="monospace">Drop: 0.000% (OPTIMAL)</text>
+
+            <!-- SSL Visibility & Network TAP Box below Switch -->
+            <line x1="871" y1="116" x2="871" y2="132" stroke="#64748b" stroke-width="2"/>
+            <rect x="792" y="132" width="158" height="50" rx="6" fill="#0f172a" stroke="#7e22ce" stroke-width="1.4"/>
+            <text x="871" y="152" text-anchor="middle" fill="#e9d5ff" font-size="10.5" font-weight="bold">SSL Visibility &amp; TAP</text>
+            <text x="871" y="168" text-anchor="middle" fill="#c084fc" font-size="9" font-family="monospace">East-West Mirroring 6.4G</text>
+          </g>
+
+          <!-- ==================== STAGE 5: PROTECTED SERVER RACK & SOC SOLUTIONS ==================== -->
+          <g class="topo-node" onclick="selectStage('stage5')" id="svg-node-stage5">
+            <!-- Protected Server Rack (3 Stacked 1U Blades) -->
+            <rect x="1020" y="38" width="278" height="114" rx="6" fill="url(#chassisGrad)" stroke="#475569" stroke-width="1.5"/>
+            <text x="1032" y="54" fill="#cbd5e1" font-size="10" font-weight="bold" font-family="monospace">보호 서버군 (CMDB 428대)</text>
+            <text id="svg-srv-sla" x="1286" y="54" text-anchor="end" fill="#34d399" font-size="10" font-weight="bold" font-family="monospace">SLA 99.999%</text>
+
+            <!-- Server Blade 1 -->
+            <rect x="1030" y="62" width="258" height="24" rx="3" fill="#0b0f19" stroke="#334155"/>
+            <circle cx="1040" cy="74" r="3" fill="#10b981"/>
+            <text x="1050" y="77" fill="#f1f5f9" font-size="9.5" font-family="monospace">dmz-api-gw-01</text>
+            <text x="1280" y="77" text-anchor="end" fill="#38bdf8" font-size="9" font-family="monospace">LINUX · Java/Spring</text>
+
+            <!-- Server Blade 2 -->
+            <rect x="1030" y="90" width="258" height="24" rx="3" fill="#0b0f19" stroke="#334155"/>
+            <circle cx="1040" cy="102" r="3" fill="#10b981"/>
+            <text x="1050" y="105" fill="#f1f5f9" font-size="9.5" font-family="monospace">auth-sso-win01</text>
+            <text x="1280" y="105" text-anchor="end" fill="#fbbf24" font-size="9" font-family="monospace">WIN2022 · IIS/.NET</text>
+
+            <!-- Server Blade 3 -->
+            <rect x="1030" y="118" width="258" height="24" rx="3" fill="#0b0f19" stroke="#334155"/>
+            <circle cx="1040" cy="130" r="3" fill="#10b981"/>
+            <text x="1050" y="133" fill="#f1f5f9" font-size="9.5" font-family="monospace">erp-core-batch</text>
+            <text x="1280" y="133" text-anchor="end" fill="#a855f7" font-size="9" font-family="monospace">RHEL9 · Oracle/DB</text>
+
+            <!-- SOC Security Solutions Cluster (SIEM / SOAR / CTI) -->
+            <rect x="1020" y="164" width="278" height="94" rx="6" fill="#0b0f19" stroke="#0284c7" stroke-width="1.5"/>
+            <text x="1032" y="181" fill="#38bdf8" font-size="10" font-weight="bold" font-family="monospace">SOC 보안솔루션 생태계 (Mesh)</text>
+
+            <rect x="1030" y="190" width="82" height="56" rx="4" fill="#111827" stroke="#334155"/>
+            <text x="1071" y="206" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="bold">SIEM</text>
+            <text id="svg-soc-eps" x="1071" y="221" text-anchor="middle" fill="#38bdf8" font-size="9" font-family="monospace">1,366 EPS</text>
+            <text x="1071" y="235" text-anchor="middle" fill="#34d399" font-size="8" font-family="monospace">-98.4% 압축</text>
+
+            <rect x="1118" y="190" width="82" height="56" rx="4" fill="#111827" stroke="#334155"/>
+            <text x="1159" y="206" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="bold">SOAR</text>
+            <text x="1159" y="221" text-anchor="middle" fill="#34d399" font-size="9" font-family="monospace">mTLS 3.4ms</text>
+            <text x="1159" y="235" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="monospace">자동 XDP차단</text>
+
+            <rect x="1206" y="190" width="82" height="56" rx="4" fill="#111827" stroke="#334155"/>
+            <text x="1247" y="206" text-anchor="middle" fill="#f1f5f9" font-size="10" font-weight="bold">CTI / EDR</text>
+            <text x="1247" y="221" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="monospace">1.84M IOC</text>
+            <text x="1247" y="235" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="monospace">KISA/국정원</text>
+          </g>
+        </svg>
       </div>
 
       <!-- 5-Stage Pipeline Boxes -->
@@ -749,6 +1029,9 @@
       document.getElementById('st5-fp').textContent = `${st5.false_positive_blocks} 건`;
       document.getElementById('st5-fp').className = st5.false_positive_blocks === 0 ? "text-emerald-400" : "text-red-400";
 
+      // Sync Physical SVG Equipment Network Topology Diagram
+      syncTopologySvg(st1, st2, st3, st4, st5, ipsActive, rt.bypass_nic_mode);
+
       // Draw Live Time-Series Chart
       drawTimeSeriesChart(data.time_series);
 
@@ -757,6 +1040,105 @@
 
       // Render XDP Blacklist Table
       renderXdpTable(data.ebpf_blacklist_entries);
+    }
+
+    function syncTopologySvg(st1, st2, st3, st4, st5, ipsActive, bypassMode) {
+      // Stage 1 Router & Cable 1->2
+      document.getElementById('svg-lbl-1-2').textContent = `${st1.ingress_gbps.toFixed(1)}G`;
+      document.getElementById('svg-st1-sub').textContent = `${st1.ingress_gbps.toFixed(1)}G / ${st1.ingress_mpps.toFixed(1)} Mpps`;
+      document.getElementById('svg-st1-pill').textContent = `● Flowspec: ${st1.bgp_flowspec_active_prefixes} Prefixes`;
+
+      // Stage 2 Pre-FW IPS Chassis & Cable 2->3
+      const cable23 = document.getElementById('svg-cable-2-3');
+      const lbl23 = document.getElementById('svg-lbl-2-3');
+      const cable34 = document.getElementById('svg-cable-3-4');
+      const lbl34 = document.getElementById('svg-lbl-3-4');
+      const ipsChassis = document.getElementById('svg-ips-chassis');
+      const ipsLed = document.getElementById('svg-ips-led');
+      const ipsModeTxt = document.getElementById('svg-ips-mode-txt');
+      const ipsRelay = document.getElementById('svg-ips-relay');
+      const ipsMitig = document.getElementById('svg-ips-mitig');
+
+      lbl23.textContent = `${st3.ingress_gbps.toFixed(1)}G`;
+      lbl34.textContent = `${st3.ingress_gbps.toFixed(1)}G`;
+
+      if (ipsActive) {
+        cable23.setAttribute('stroke', '#10b981');
+        cable23.setAttribute('marker-end', 'url(#arr-green)');
+        lbl23.setAttribute('fill', '#34d399');
+        cable34.setAttribute('stroke', '#10b981');
+        cable34.setAttribute('marker-end', 'url(#arr-green)');
+        lbl34.setAttribute('fill', '#34d399');
+
+        ipsChassis.setAttribute('stroke', '#38bdf8');
+        ipsLed.setAttribute('fill', '#10b981');
+        ipsModeTxt.textContent = 'INLINE';
+        ipsModeTxt.setAttribute('fill', '#10b981');
+        ipsRelay.textContent = 'Relay:OK';
+        ipsRelay.setAttribute('fill', '#34d399');
+
+        document.getElementById('svg-ips-t1').textContent = `-${st2.xdp_drop_gbps.toFixed(1)}G`;
+        document.getElementById('svg-ips-t2').textContent = `-${st2.dpi_drop_gbps.toFixed(1)}G`;
+        document.getElementById('svg-ips-t3').textContent = 'JA4/ONNX';
+        ipsMitig.textContent = `${st2.mitigation_rate_pct}% 악성 사전 소멸 (지연 ${st2.inline_latency_us}μs)`;
+        ipsMitig.setAttribute('fill', '#34d399');
+        document.getElementById('svg-ips-shunt').textContent = `Elephant Shunt: ${st2.elephant_shunt_gbps.toFixed(1)}G | 32-Core RSS`;
+      } else {
+        cable23.setAttribute('stroke', '#ef4444');
+        cable23.setAttribute('marker-end', 'url(#arr-red)');
+        lbl23.setAttribute('fill', '#f87171');
+        cable34.setAttribute('stroke', '#ef4444');
+        cable34.setAttribute('marker-end', 'url(#arr-red)');
+        lbl34.setAttribute('fill', '#f87171');
+
+        ipsChassis.setAttribute('stroke', '#ef4444');
+        ipsLed.setAttribute('fill', '#f59e0b');
+        ipsModeTxt.textContent = bypassMode === 'FAIL_OPEN' ? 'FAIL-OPEN' : 'BYPASSED';
+        ipsModeTxt.setAttribute('fill', '#f87171');
+        ipsRelay.textContent = 'Relay:OPEN';
+        ipsRelay.setAttribute('fill', '#fbbf24');
+
+        document.getElementById('svg-ips-t1').textContent = 'OFF';
+        document.getElementById('svg-ips-t2').textContent = 'OFF';
+        document.getElementById('svg-ips-t3').textContent = 'PASSIVE';
+        ipsMitig.textContent = '▲ 1차 방어선 우회됨 (악성 트래픽 방화벽 직격!)';
+        ipsMitig.setAttribute('fill', '#f87171');
+        document.getElementById('svg-ips-shunt').textContent = '원시 트래픽 무필터 직결 중 (0μs)';
+      }
+
+      // Stage 3 Firewall Chassis & Gauge
+      const fwChassis = document.getElementById('svg-fw-chassis');
+      const fwCpu = document.getElementById('svg-fw-cpu');
+      const fwBar = document.getElementById('svg-fw-bar');
+      const fwStatus = document.getElementById('svg-fw-status');
+      fwCpu.textContent = `CPU ${st3.cpu_usage_pct}% | Sess ${st3.session_table_pct}%`;
+      const barW = Math.max(8, Math.round((st3.session_table_pct / 100) * 138));
+      fwBar.setAttribute('width', barW);
+
+      if (ipsActive) {
+        fwChassis.setAttribute('stroke', '#10b981');
+        fwCpu.setAttribute('fill', '#34d399');
+        fwBar.setAttribute('fill', '#10b981');
+        fwStatus.textContent = `● ${st3.status} (세션 보호됨)`;
+        fwStatus.setAttribute('fill', '#34d399');
+      } else {
+        fwChassis.setAttribute('stroke', '#ef4444');
+        fwCpu.setAttribute('fill', '#f87171');
+        fwBar.setAttribute('fill', '#ef4444');
+        fwStatus.textContent = `🚨 ${st3.status}`;
+        fwStatus.setAttribute('fill', '#f87171');
+      }
+
+      // Stage 4 Core Switch
+      const swDrop = document.getElementById('svg-sw-drop');
+      swDrop.textContent = `Drop: ${st4.packet_drop_pct.toFixed(3)}% (${st4.status})`;
+      swDrop.setAttribute('fill', st4.packet_drop_pct === 0 ? '#34d399' : '#f87171');
+
+      // Stage 5 Protected Servers & SOC
+      const srvSla = document.getElementById('svg-srv-sla');
+      srvSla.textContent = `SLA ${st5.service_sla_pct}%`;
+      srvSla.setAttribute('fill', ipsActive ? '#34d399' : '#f87171');
+      document.getElementById('svg-soc-eps').textContent = `${st5.siem_compressed_eps.toLocaleString()} EPS`;
     }
 
     function drawTimeSeriesChart(series) {
