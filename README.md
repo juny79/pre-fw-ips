@@ -1,13 +1,13 @@
 # 🛡️ Pre-Firewall Next-Gen S/W IDS/IPS (`pre-fw-ips`)
 
-> **기업 및 공공기관 1차 방어선(Pre-Firewall) 물리 어플라이언스 대체를 위한 차세대 소프트웨어 정의(Software-Defined) IDS/IPS 프로젝트**  
-> **Current Version:** `v1.1.0` (2026-11-21)
+> **기업 및 공공기관 1차 방어선(Pre-Firewall) 물리 어플라이언스 대체부터 최종 사용자(Endpoint Shield)까지 아우르는 전사 종단간(End-to-End) 다계층 보안 프로젝트**  
+> **Current Version:** `v2.0.0` (2026-11-29)
 
 ---
 
 ## 📌 프로젝트 개요
 
-본 레포지토리는 차세대 방화벽(NGFW) 전단(WAN 라우터와 방화벽 사이)에 배치되어 대규모 볼륨 공격(DDoS, SYN Flood, 스캐닝) 및 L7 애플리케이션 취약점 공격을 1차적으로 정밀 필터링(Pre-filtering)하는 **eBPF/XDP 및 Rust(AF_XDP + Vectorscan) 기반 초고속 소프트웨어 IDS/IPS**의 종합 기획, 상세 기술 아키텍처, 데이터베이스/API 명세, 코어 엔진 프로토타입 및 **실시간 풀스택 SOC 통합 관제 백엔드/웹 대시보드(`ems-server`)**를 포함합니다.
+본 레포지토리는 차세대 방화벽(NGFW) 전단에 배치되는 **1차 방어선(eBPF/XDP 및 Rust 기반 초고속 소프트웨어 IDS/IPS)**을 출발점으로 하여, 경계 방화벽(2차), 내부망 NDR(3차), 서버 워크로드 CWPP(4차), 제로트러스트 데이터 보호(5차), 그리고 **최종 사용자 단말 방어막(6차 Endpoint Shield)**까지 단계적으로 완성해 나가는 **전사 통합 보안 시스템(Enterprise Defense-in-Depth & XDR)**의 설계 보고서, 코어 엔진 프로토타입 및 실시간 SOC 통합 관제 백엔드/웹 대시보드(`ems-server`)를 포함합니다.
 
 ---
 
@@ -16,7 +16,9 @@
 모든 기획 및 기술 설계 보고서는 버전별로 형상 관리되며 [`docs/`](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs) 디렉터리 아래에 체계화되어 있습니다.
 
 * **[변경 이력 (CHANGELOG.md)](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/CHANGELOG.md)**
-* **[최신 릴리스: `v1.1.0` 풀스택 SOC 관제 백엔드 및 대시보드 구축 보고서](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/v1.1.0/README.md)**
+* **[최신 릴리스: `v2.0.0` 전사 종단간(1차 IPS ~ 6차 최종 사용자 방어막) 통합 마스터플랜 및 현행 점검 보고서](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/v2.0.0/README.md)**
+  * **[06. 전사 종단간 다계층 방어 체계 종합 설계, 현행 단계 점검 및 최종 사용자 방어막 구축 마스터플랜](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/v2.0.0/06_Enterprise_End_to_End_Security_Master_Plan.md)** (`IPS-DOC-2026-V2.0-06`)
+* **[이전 릴리스: `v1.1.0 ~ v1.1.1` 풀스택 SOC 관제 백엔드 및 실물 토폴로지 대시보드 구축 보고서](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/v1.1.0/README.md)**
   * **[05. SOC 통합 보안 관제(EMS) 백엔드 서버 및 웹 대시보드 구축 보고서](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/v1.1.0/05_SOC_EMS_Backend_and_Dashboard_Guide.md)** (`IPS-DOC-2026-V1.1-05`)
 * **[베이스라인 릴리스: `v1.0.0` 보고서 인덱스](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/v1.0.0/README.md)**
   1. **[01. 종합기획서 (Master Plan Report)](file:///C:/Users/user/.gemini/antigravity/scratch/pre-fw-ips/docs/v1.0.0/01_Master_Plan_Report.md)**

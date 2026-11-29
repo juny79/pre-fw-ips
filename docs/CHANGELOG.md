@@ -1,6 +1,17 @@
 # 📑 문서 및 아키텍처 버전 이력 (CHANGELOG)
 
-본 문서는 **차세대 Pre-Firewall S/W IDS/IPS 개발 프로젝트(`pre-fw-ips`)**의 기획서, 상세 기술 아키텍처 설계서, DB/API 명세서, 백엔드 관제 서버 및 검증 계획서의 버전별 개정 이력을 관리합니다.
+본 문서는 **차세대 Pre-Firewall S/W IDS/IPS 및 전사 종단간 통합 보안 프로젝트(`pre-fw-ips`)**의 기획서, 상세 기술 아키텍처 설계서, DB/API 명세서, 백엔드 관제 서버 및 전사 마스터플랜의 버전별 개정 이력을 관리합니다.
+
+---
+
+## [v2.0.0] - 2026-11-29 (Enterprise End-to-End 6-Layer Security Master Plan & Maturity Audit)
+
+### 🏛️ 전사 통합 보안 마스터플랜 및 현행 단계 점검 보고서 추가 (Strategic Baseline)
+* **`docs/v2.0.0/06_Enterprise_End_to_End_Security_Master_Plan.md` (`IPS-DOC-2026-V2.0-06`)**
+  * **전사 통합 보안 아키텍처 큰 그림(6+1 다계층 방어 체계) 수립:** 1차 방어선(Pre-FW S/W IDS/IPS) $\rightarrow$ 2차 경계 방화벽/SSL 가시성(NGFW) $\rightarrow$ 3차 내부망 동-서 NDR 및 세그멘테이션 $\rightarrow$ 4차 서버/클라우드 워크로드(eBPF CWPP & WAF) $\rightarrow$ 5차 신원/제로트러스트 및 데이터 보호(IAM/ZTNA/DLP) $\rightarrow$ **6차 최종 사용자 방어막(`Endpoint Shield`: EDR/RBI/SEG/단말 포스처)** 및 **횡단 통합 관제(SOC XDR/SOAR)** 전체 청사진 정의
+  * **현행 단계(`v1.0.0` ~ `v1.1.1`) 성숙도 및 Gap 정밀 진단:** 모듈별 달성률(아키텍처 95%, SOC EMS MVP 80%, XDP/Rust 코어 프로토타입 35~45%) 객관적 평가 및 시뮬레이션에서 실패킷 처리 엔진으로 전환하기 위한 핵심 기술 과제 도출
+  * **1단계 실전 완성부터 6단계 최종 사용자 방어막까지의 Stage-Gate 순차 구축 로드맵(`v1.5.0` ~ `v4.0.0`)** 및 위협 시나리오별 연쇄 방어(Kill-Chain Herd Immunity) 작동 매트릭스 수립
+* **`docs/v2.0.0/README.md`** — `v2.0.0` 마스터플랜 패키지 인덱스 생성
 
 ---
 
