@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 850" width="960" height="850" role="img" aria-label="패킷 판정 흐름: eBPF 필터가 여섯 번, Rust 엔진이 두 번 질문해 차단, 통과, 고속 통과를 결정한다" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6feb"/></marker>
+<marker id="mn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x=".5" y=".5" width="959" height="849" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<rect x="180" y="18" width="360" height="38" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="360" y="42" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">패킷 도착 (네트워크 카드)</text>
+<rect x="20" y="76" width="920" height="462" rx="8" fill="#fafbfc" stroke="#8c959f" stroke-width="1.5"/>
+<text x="36" y="100" font-size="15" text-anchor="start" fill="#1f6feb" font-weight="700">1단</text>
+<text x="36" y="120" font-size="13" text-anchor="start" fill="#1f2937" font-weight="700">고속 필터</text>
+<text x="36" y="138" font-size="12" text-anchor="start" fill="#57606a">eBPF/XDP</text>
+<rect x="20" y="556" width="920" height="190" rx="8" fill="#fafbfc" stroke="#8c959f" stroke-width="1.5"/>
+<text x="36" y="580" font-size="15" text-anchor="start" fill="#1f6feb" font-weight="700">2단</text>
+<text x="36" y="600" font-size="13" text-anchor="start" fill="#1f2937" font-weight="700">정밀 검사</text>
+<text x="36" y="618" font-size="12" text-anchor="start" fill="#57606a">Rust 엔진</text>
+<polyline points="360,56 360,90" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<rect x="180" y="92" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="122" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">① 패킷 길이가 정상인가?</text>
+<polyline points="540,116 628,116" fill="none" stroke="#c62828" stroke-width="1.8" marker-end="url(#mr)"/>
+<text x="583" y="108" font-size="12" text-anchor="middle" fill="#57606a">아니오</text>
+<rect x="630" y="92" width="295" height="48" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="777" y="113" font-size="14" text-anchor="middle" fill="#c62828" font-weight="700">차단</text>
+<text x="777" y="131" font-size="11" text-anchor="middle" fill="#57606a">깨진 패킷은 버림</text>
+<polyline points="360,140 360,164" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="157" font-size="12" text-anchor="start" fill="#57606a">예</text>
+<rect x="180" y="166" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="196" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">② IPv4 패킷인가?</text>
+<polyline points="540,190 628,190" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="583" y="182" font-size="12" text-anchor="middle" fill="#57606a">아니오</text>
+<rect x="630" y="166" width="295" height="48" rx="8" fill="#f3f4f6" stroke="#8c959f" stroke-width="1.5"/>
+<text x="777" y="187" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">통과 (검사 안 함)</text>
+<text x="777" y="205" font-size="11" text-anchor="middle" fill="#57606a">IPv6 · VLAN 패킷도 여기에 해당</text>
+<polyline points="360,214 360,238" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="231" font-size="12" text-anchor="start" fill="#57606a">예</text>
+<rect x="180" y="240" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="270" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">③ 차단 목록에 있는 IP인가?</text>
+<polyline points="540,264 628,264" fill="none" stroke="#c62828" stroke-width="1.8" marker-end="url(#mr)"/>
+<text x="583" y="256" font-size="12" text-anchor="middle" fill="#57606a">예</text>
+<rect x="630" y="240" width="295" height="48" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="777" y="261" font-size="14" text-anchor="middle" fill="#c62828" font-weight="700">차단</text>
+<text x="777" y="279" font-size="11" text-anchor="middle" fill="#57606a">만료 시간이 지나지 않은 항목만</text>
+<polyline points="360,288 360,312" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="305" font-size="12" text-anchor="start" fill="#57606a">아니오</text>
+<rect x="180" y="314" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="344" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">④ 비정상 TCP 신호인가?</text>
+<polyline points="540,338 628,338" fill="none" stroke="#c62828" stroke-width="1.8" marker-end="url(#mr)"/>
+<text x="583" y="330" font-size="12" text-anchor="middle" fill="#57606a">예</text>
+<rect x="630" y="314" width="295" height="48" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="777" y="335" font-size="14" text-anchor="middle" fill="#c62828" font-weight="700">차단</text>
+<text x="777" y="353" font-size="11" text-anchor="middle" fill="#57606a">SYN+FIN, SYN+RST 조합</text>
+<polyline points="360,362 360,386" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="379" font-size="12" text-anchor="start" fill="#57606a">아니오</text>
+<rect x="180" y="388" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="418" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">⑤ 안전 표시된 대용량 세션인가?</text>
+<polyline points="540,412 628,412" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<text x="583" y="404" font-size="12" text-anchor="middle" fill="#57606a">예</text>
+<rect x="630" y="388" width="295" height="48" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="777" y="409" font-size="14" text-anchor="middle" fill="#1a7f37" font-weight="700">고속 통과</text>
+<text x="777" y="427" font-size="11" text-anchor="middle" fill="#57606a">정밀 검사 없이 반대편 포트로</text>
+<polyline points="360,436 360,460" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="453" font-size="12" text-anchor="start" fill="#57606a">아니오</text>
+<rect x="180" y="462" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="492" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">⑥ 2단 프로그램이 대기 중인가?</text>
+<polyline points="540,486 628,486" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="583" y="478" font-size="12" text-anchor="middle" fill="#57606a">아니오</text>
+<rect x="630" y="462" width="295" height="48" rx="8" fill="#f3f4f6" stroke="#8c959f" stroke-width="1.5"/>
+<text x="777" y="483" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">통과</text>
+<text x="777" y="501" font-size="11" text-anchor="middle" fill="#57606a">일반 커널 처리로 넘김</text>
+<polyline points="360,510 360,570" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="534" font-size="12" text-anchor="start" fill="#57606a">예</text>
+<rect x="180" y="572" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="602" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">⑦ 공격 문자열(룰)과 일치하는가?</text>
+<polyline points="540,596 628,596" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<text x="583" y="588" font-size="12" text-anchor="middle" fill="#57606a">아니오</text>
+<rect x="630" y="572" width="295" height="48" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="777" y="593" font-size="14" text-anchor="middle" fill="#1a7f37" font-weight="700">통과</text>
+<text x="777" y="611" font-size="11" text-anchor="middle" fill="#57606a">위협 없음</text>
+<polyline points="360,620 360,664" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="644" font-size="12" text-anchor="start" fill="#57606a">예</text>
+<rect x="180" y="666" width="360" height="48" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="360" y="696" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">⑧ 대상 서버에 위험한 공격인가?</text>
+<polyline points="540,690 628,690" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<text x="583" y="682" font-size="12" text-anchor="middle" fill="#57606a">아니오</text>
+<rect x="630" y="666" width="295" height="48" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="777" y="687" font-size="14" text-anchor="middle" fill="#1a7f37" font-weight="700">통과 + 기록</text>
+<text x="777" y="705" font-size="11" text-anchor="middle" fill="#57606a">서버 종류가 달라 해가 없는 공격</text>
+<polyline points="360,714 360,776" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="372" y="738" font-size="12" text-anchor="start" fill="#57606a">예</text>
+<rect x="180" y="778" width="360" height="52" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="360" y="800" font-size="15" text-anchor="middle" fill="#c62828" font-weight="700">차단</text>
+<text x="360" y="820" font-size="11" text-anchor="middle" fill="#57606a">위험 점수를 붙이고 1단 차단 목록 등록 시간을 함께 반환</text>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="AI 안전장치: 로그는 가림 처리를 거쳐 AI에 전달되고, AI의 제안은 정책 검사와 사람 승인을 거쳐야 실행된다" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6feb"/></marker>
+<marker id="mn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x=".5" y=".5" width="959" height="399" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<rect x="24" y="50" width="200" height="92" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="124.0" y="80" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">로그 · 경보</text>
+<text x="124.0" y="104" font-size="12" text-anchor="middle" fill="#1f2937">공격자가 쓴 글이 섞여 있음</text>
+<text x="124.0" y="124" font-size="12" text-anchor="middle" fill="#57606a">신뢰하지 않는 입력</text>
+<rect x="264" y="50" width="200" height="92" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="364.0" y="80" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">가림 처리</text>
+<text x="364.0" y="104" font-size="12" text-anchor="middle" fill="#1f2937">개인정보와 비밀키 제거</text>
+<text x="364.0" y="124" font-size="12" text-anchor="middle" fill="#57606a">입력을 자료로만 표시</text>
+<rect x="504" y="50" width="200" height="92" rx="8" fill="#fff4dc" stroke="#b7791f" stroke-width="1.5"/>
+<text x="604.0" y="80" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">AI 분석 보조</text>
+<text x="604.0" y="104" font-size="12" text-anchor="middle" fill="#1f2937">읽기 전용 도구만 사용</text>
+<text x="604.0" y="124" font-size="12" text-anchor="middle" fill="#57606a">근거 로그 번호 첨부</text>
+<rect x="744" y="50" width="192" height="92" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="840.0" y="80" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">정책 검사</text>
+<text x="840.0" y="104" font-size="12" text-anchor="middle" fill="#1f2937">허용된 조치인지 코드로 확인</text>
+<text x="840.0" y="124" font-size="12" text-anchor="middle" fill="#57606a">AI가 바꿀 수 없음</text>
+<polyline points="224,96 262,96" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="464,96 502,96" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="704,96 742,96" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="840,142 840,166 160,166 160,196" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="480,166 480,196" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="800,166 800,196" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<rect x="40" y="198" width="240" height="92" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="160.0" y="228" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">자동 실행</text>
+<text x="160.0" y="252" font-size="12" text-anchor="middle" fill="#1f2937">IP 1개를 최대 1시간 차단</text>
+<text x="160.0" y="272" font-size="12" text-anchor="middle" fill="#57606a">즉시 되돌릴 수 있는 조치</text>
+<rect x="360" y="198" width="240" height="92" rx="8" fill="#fff4dc" stroke="#b7791f" stroke-width="1.5"/>
+<text x="480.0" y="228" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">한 명 승인</text>
+<text x="480.0" y="252" font-size="12" text-anchor="middle" fill="#1f2937">세션 종료, 계정 잠금</text>
+<text x="480.0" y="272" font-size="12" text-anchor="middle" fill="#57606a">업무에 일부 영향</text>
+<rect x="680" y="198" width="240" height="92" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="800.0" y="228" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">두 명 승인</text>
+<text x="800.0" y="252" font-size="12" text-anchor="middle" fill="#1f2937">서버 격리, 서명키 교체</text>
+<text x="800.0" y="272" font-size="12" text-anchor="middle" fill="#57606a">서비스 중단 가능</text>
+<polyline points="160,290 160,326" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="480,290 480,326" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="800,290 800,326" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<rect x="24" y="328" width="912" height="48" rx="8" fill="#f3f4f6" stroke="#8c959f" stroke-width="1.5"/>
+<text x="480" y="358" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">모든 제안, 승인, 실행, 되돌리기를 감사 로그에 기록</text>
+</svg>

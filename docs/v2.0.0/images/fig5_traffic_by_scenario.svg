@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 372" width="960" height="372" role="img" aria-label="시뮬레이션 값: 시나리오별 유입 트래픽이 정밀 검사 후 통과, 차단, 고속 통과로 나뉜 양" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6feb"/></marker>
+<marker id="mn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x=".5" y=".5" width="959" height="371" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<text x="30" y="38" font-size="16" text-anchor="start" fill="#1f2937" font-weight="700">IPS를 켰을 때 유입 트래픽이 나뉘는 양 (Gbps)</text>
+<text x="30" y="60" font-size="12" text-anchor="start" fill="#57606a">app.py가 만든 시뮬레이션 값, 30회 평균. 실제 네트워크 측정값이 아님</text>
+<rect x="30" y="78" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="48" y="89" font-size="12" text-anchor="start" fill="#1f2937">차단</text>
+<rect x="100" y="78" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="118" y="89" font-size="12" text-anchor="start" fill="#1f2937">정밀 검사 후 통과</text>
+<rect x="242" y="78" width="12" height="12" rx="2" fill="#00b894"/>
+<text x="260" y="89" font-size="12" text-anchor="start" fill="#1f2937">고속 통과</text>
+<line x1="180.0" y1="108" x2="180.0" y2="330" stroke="#e5e7eb" stroke-width="1"/>
+<text x="180.0" y="350" font-size="12" text-anchor="middle" fill="#57606a">0</text>
+<line x1="348.0" y1="108" x2="348.0" y2="330" stroke="#e5e7eb" stroke-width="1"/>
+<text x="348.0" y="350" font-size="12" text-anchor="middle" fill="#57606a">10</text>
+<line x1="516.0" y1="108" x2="516.0" y2="330" stroke="#e5e7eb" stroke-width="1"/>
+<text x="516.0" y="350" font-size="12" text-anchor="middle" fill="#57606a">20</text>
+<line x1="684.0" y1="108" x2="684.0" y2="330" stroke="#e5e7eb" stroke-width="1"/>
+<text x="684.0" y="350" font-size="12" text-anchor="middle" fill="#57606a">30</text>
+<line x1="852.0" y1="108" x2="852.0" y2="330" stroke="#e5e7eb" stroke-width="1"/>
+<text x="852.0" y="350" font-size="12" text-anchor="middle" fill="#57606a">40</text>
+<text x="166" y="138" font-size="13" text-anchor="end" fill="#1f2937" font-weight="700">평상시</text>
+<rect x="180.0" y="122" width="4.7" height="22" fill="#f47230"/>
+<rect x="186.7" y="122" width="226.0" height="22" fill="#257de0"/>
+<text x="299.708" y="138" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="700">13.6</text>
+<path d="M414.7 122H545.1Q549.1 122 549.1 126V140Q549.1 144 545.1 144H414.7z" fill="#00b894"/>
+<text x="481.896" y="138" font-size="12" text-anchor="middle" fill="#191919" font-weight="700">8.0</text>
+<text x="559.096" y="138" font-size="12" text-anchor="start" fill="#57606a">유입 22.0</text>
+<text x="166" y="192" font-size="13" text-anchor="end" fill="#1f2937" font-weight="700">대량 공격(DDoS)</text>
+<rect x="180.0" y="176" width="434.8" height="22" fill="#f47230"/>
+<text x="397.4" y="192" font-size="12" text-anchor="middle" fill="#191919" font-weight="700">26.0</text>
+<rect x="616.8" y="176" width="146.0" height="22" fill="#257de0"/>
+<text x="689.804" y="192" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="700">8.8</text>
+<path d="M764.8 176H848.2Q852.2 176 852.2 180V194Q852.2 198 848.2 198H764.8z" fill="#00b894"/>
+<text x="808.488" y="192" font-size="12" text-anchor="middle" fill="#191919" font-weight="700">5.2</text>
+<text x="862.168" y="192" font-size="12" text-anchor="start" fill="#57606a">유입 40.0</text>
+<text x="166" y="246" font-size="13" text-anchor="end" fill="#1f2937" font-weight="700">지능형 공격(APT)</text>
+<rect x="180.0" y="230" width="28.2" height="22" fill="#f47230"/>
+<rect x="210.2" y="230" width="202.6" height="22" fill="#257de0"/>
+<text x="311.552" y="246" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="700">12.2</text>
+<path d="M414.9 230H486.5Q490.5 230 490.5 234V248Q490.5 252 486.5 252H414.9z" fill="#00b894"/>
+<text x="452.66400000000004" y="246" font-size="12" text-anchor="middle" fill="#191919" font-weight="700">4.5</text>
+<text x="500.46400000000006" y="246" font-size="12" text-anchor="start" fill="#57606a">유입 18.5</text>
+<text x="166" y="300" font-size="13" text-anchor="end" fill="#1f2937" font-weight="700">탐지 우회 시도</text>
+<rect x="180.0" y="284" width="75.3" height="22" fill="#f47230"/>
+<text x="217.64" y="300" font-size="12" text-anchor="middle" fill="#191919" font-weight="700">4.6</text>
+<rect x="257.3" y="284" width="233.0" height="22" fill="#257de0"/>
+<text x="373.796" y="300" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="700">14.0</text>
+<path d="M492.3 284H595.8Q599.8 284 599.8 288V302Q599.8 306 595.8 306H492.3z" fill="#00b894"/>
+<text x="546.072" y="300" font-size="12" text-anchor="middle" fill="#191919" font-weight="700">6.4</text>
+<text x="609.832" y="300" font-size="12" text-anchor="start" fill="#57606a">유입 25.0</text>
+</svg>

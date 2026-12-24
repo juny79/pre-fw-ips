@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 250" width="960" height="250" role="img" aria-label="감사 로그 체인: 각 기록의 서명은 바로 앞 기록의 서명과 이번 기록의 역할, 행위, 대상, 시각으로 계산된다" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6feb"/></marker>
+<marker id="mn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x=".5" y=".5" width="959" height="249" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<rect x="30" y="24" width="270" height="150" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="48" y="50" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">기록 1</text>
+<text x="48" y="76" font-size="13" text-anchor="start" fill="#1f2937">행위: 엔진 시작 점검</text>
+<text x="48" y="98" font-size="13" text-anchor="start" fill="#1f2937">역할: 서버 관리자</text>
+<rect x="44" y="114" width="242" height="46" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="165" y="133" font-size="14" text-anchor="middle" fill="#1f6feb" font-weight="700">서명 A</text>
+<text x="165" y="151" font-size="12" text-anchor="middle" fill="#57606a">시작값 + 기록 1 내용</text>
+<rect x="345" y="24" width="270" height="150" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="363" y="50" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">기록 2</text>
+<text x="363" y="76" font-size="13" text-anchor="start" fill="#1f2937">행위: IP 차단</text>
+<text x="363" y="98" font-size="13" text-anchor="start" fill="#1f2937">역할: 자동 대응(SOAR)</text>
+<rect x="359" y="114" width="242" height="46" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="480" y="133" font-size="14" text-anchor="middle" fill="#1f6feb" font-weight="700">서명 B</text>
+<text x="480" y="151" font-size="12" text-anchor="middle" fill="#57606a">서명 A + 기록 2 내용</text>
+<rect x="660" y="24" width="270" height="150" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="678" y="50" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">기록 3</text>
+<text x="678" y="76" font-size="13" text-anchor="start" fill="#1f2937">행위: 룰 다시 읽기</text>
+<text x="678" y="98" font-size="13" text-anchor="start" fill="#1f2937">역할: 정책 관리자</text>
+<rect x="674" y="114" width="242" height="46" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="795" y="133" font-size="14" text-anchor="middle" fill="#1f6feb" font-weight="700">서명 C</text>
+<text x="795" y="151" font-size="12" text-anchor="middle" fill="#57606a">서명 B + 기록 3 내용</text>
+<polyline points="286,137 358,137" fill="none" stroke="#1f6feb" stroke-width="1.8" marker-end="url(#mb)"/>
+<polyline points="601,137 673,137" fill="none" stroke="#1f6feb" stroke-width="1.8" marker-end="url(#mb)"/>
+<text x="30" y="204" font-size="13" text-anchor="start" fill="#1f2937">서명에 포함: 앞 기록의 서명, 역할, 행위, 대상, 시각  →  바뀌면 서명이 맞지 않아 드러남</text>
+<text x="30" y="228" font-size="13" text-anchor="start" fill="#c62828" font-weight="700">서명에 빠짐: 상세 내용(detail_json), 접속 IP, 처리 결과  →  바뀌어도 드러나지 않음</text>
+</svg>

@@ -4,6 +4,38 @@
 
 ---
 
+## [Unreleased]
+
+### 🔒 보안 수정 (Security)
+* **`ems-server/app.py`, `ems-server/auth.py` — 로그인 추가와 외부 사이트 요청 차단**
+  * 로그인하지 않으면 모든 API를 거부하고 로그인 화면(`ems-server/static/login.html`)만 표시
+  * 모든 출처를 허용하던 CORS 설정 제거, 다른 출처의 변경 요청과 알 수 없는 Host 거부
+  * 로그인 5회 실패 시 60초 잠금, 로그인/로그아웃/실패를 감사 로그에 기록, 감사 로그에 실제 접속 IP 저장
+  * **사용 방법 변경:** 처음 실행하기 전에 `python ems-server/app.py set-password`로 관리자 비밀번호를 만들어야 함. API를 직접 호출하던 스크립트도 로그인 필요
+* **`ems-server/tests/test_auth.py`** — 로그인과 요청 출처 검사 자동 테스트 추가
+* **`ems-server/audit.py` — 감사 로그 서명 키 분리와 위변조 검사**
+  * 소스 코드에 있던 서명 키를 제거하고, 설치할 때마다 새 키를 만들어 사용자 폴더의 `.pre-fw-ips`에 저장 (`EMS_DATA_DIR`로 변경 가능)
+  * 모든 항목을 서명에 포함하고, 마지막 기록의 위치를 DB 밖에 저장해 기록 삭제도 탐지
+  * 고정 문구이던 "무결성 체인 검증 완료"를 실제 검사 결과로 교체, `verify-audit`와 `accept-audit` 명령 추가
+  * 새 DB에 넣던 가짜 감사 기록 2건 제거
+  * **주의:** 이전 키는 Git 이력에 남아 있으므로 다시 쓰면 안 됨. 기존 DB는 서버를 처음 실행할 때 자동 전환됨
+
+### ⚙️ 개발 환경 (Tooling)
+* **`.github/workflows/test.yml`** — 코드를 올릴 때마다 관제 서버 시험(Linux, Windows)과 Rust 빌드를 자동 실행
+* **`ems-server/requirements.txt`, `requirements-dev.txt`** — 패키지 버전 고정
+
+### 📝 문서 추가 (Added)
+* **`docs/v2.0.0/07_System_Operation_Visual_Guide.md` (`IPS-DOC-2026-V2.0-07`)** — 구성도, 순서도, 실제 화면으로 현재 구동 방식을 설명하는 보고서와 이미지 9개 추가
+* **`docs/v2.0.0/08_Integrated_Security_Development_Plan.md` (`IPS-DOC-2026-V2.0-08`)** — 실제 침해사고 원인에서 출발한 종합 대응 솔루션 개발계획서 추가
+
+### 🔄 계획 변경 (Changed)
+* **개발 순서 변경 (2026-12-25)** — 로그와 자산 관리(`v2.1.0`)를 먼저 개발하고, 실제 패킷 처리 엔진은 3단계(`v2.3.0`)로 이동
+  * 보고서 06의 3.2장, 6장, 7장을 새 순서로 개정. 이전 로드맵 표는 6장에 접어서 보존
+  * 방화벽 · BGP 연동, ZTNA 정책 집행, 사용자 단말 에이전트는 18개월 이후 재검토
+  * 이미 배포된 `v2.0.0`과 겹치지 않도록 새 개발 버전은 `v2.1.0`부터 사용
+
+---
+
 ## [v2.0.0] - 2026-11-29 (Enterprise End-to-End 6-Layer Security Master Plan & Maturity Audit)
 
 ### 🏛️ 전사 통합 보안 마스터플랜 및 현행 단계 점검 보고서 추가 (Strategic Baseline)

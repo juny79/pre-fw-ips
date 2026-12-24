@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 700" width="960" height="700" role="img" aria-label="목표 구성도: 네 종류의 수집기가 통합 로그 보관소로 기록을 보내고, 규칙과 AI가 분석해 사람의 승인 규칙에 따라 대응한다" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6feb"/></marker>
+<marker id="mn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x=".5" y=".5" width="959" height="699" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<rect x="20" y="20" width="920" height="136" rx="8" fill="#f8fbff" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="38" y="45" font-size="15" text-anchor="start" fill="#1f6feb" font-weight="700">1. 수집: 사고 흔적이 남는 네 곳</text>
+<rect x="38" y="60" width="208" height="82" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="142.0" y="87" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M1 자산 · 취약점</text>
+<text x="142.0" y="108" font-size="12" text-anchor="middle" fill="#1f2937">서버, 버전, 외부 노출</text>
+<text x="142.0" y="127" font-size="12" text-anchor="middle" fill="#57606a">빠진 자산과 패치 찾기</text>
+<rect x="263" y="60" width="208" height="82" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="367.0" y="87" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M2 계정 · 비밀키</text>
+<text x="367.0" y="108" font-size="12" text-anchor="middle" fill="#1f2937">로그인, 토큰, 평문 비밀번호</text>
+<text x="367.0" y="127" font-size="12" text-anchor="middle" fill="#57606a">탈취 계정 찾기</text>
+<rect x="488" y="60" width="208" height="82" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="592.0" y="87" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M3 서버 센서</text>
+<text x="592.0" y="108" font-size="12" text-anchor="middle" fill="#1f2937">웹셸, 백도어, 비정상 실행</text>
+<text x="592.0" y="127" font-size="12" text-anchor="middle" fill="#57606a">숨은 악성코드 찾기</text>
+<rect x="713" y="60" width="208" height="82" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="817.0" y="87" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M4 API · 네트워크</text>
+<text x="817.0" y="108" font-size="12" text-anchor="middle" fill="#1f2937">대량 조회, 외부 전송</text>
+<text x="817.0" y="127" font-size="12" text-anchor="middle" fill="#57606a">데이터 유출 찾기</text>
+<rect x="20" y="198" width="920" height="112" rx="8" fill="#f6fcf8" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="38" y="223" font-size="15" text-anchor="start" fill="#1a7f37" font-weight="700">2. 보관</text>
+<rect x="180" y="212" width="740" height="84" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="550" y="240" font-size="15" text-anchor="middle" fill="#1f2937" font-weight="700">M5 통합 로그 보관소</text>
+<text x="550" y="262" font-size="13" text-anchor="middle" fill="#1f2937">1년 이상 보관 · 위변조 확인 · 원본 서버와 분리</text>
+<text x="550" y="283" font-size="12" text-anchor="middle" fill="#57606a">공격자가 서버의 기록을 지워도 원인을 추적할 수 있음</text>
+<rect x="20" y="332" width="920" height="140" rx="8" fill="#fffbf1" stroke="#b7791f" stroke-width="1.5"/>
+<text x="38" y="357" font-size="15" text-anchor="start" fill="#b7791f" font-weight="700">3. 분석</text>
+<rect x="130" y="360" width="330" height="94" rx="8" fill="#fff4dc" stroke="#b7791f" stroke-width="1.5"/>
+<text x="295.0" y="387" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M6 탐지 규칙</text>
+<text x="295.0" y="408" font-size="12" text-anchor="middle" fill="#1f2937">정해진 조건으로 빠르게 판정</text>
+<text x="295.0" y="427" font-size="12" text-anchor="middle" fill="#57606a">AI가 멈춰도 계속 동작</text>
+<rect x="545" y="360" width="330" height="94" rx="8" fill="#fff4dc" stroke="#b7791f" stroke-width="1.5"/>
+<text x="710.0" y="387" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M7 AI 분석 보조</text>
+<text x="710.0" y="408" font-size="12" text-anchor="middle" fill="#1f2937">경보 묶기, 원인 추정, 보고서 초안</text>
+<text x="710.0" y="427" font-size="12" text-anchor="middle" fill="#57606a">읽기 전용. 직접 차단하지 못함</text>
+<text x="502" y="392" font-size="12" text-anchor="middle" fill="#57606a" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">대조</text>
+<rect x="20" y="490" width="920" height="190" rx="8" fill="#fff8f7" stroke="#c62828" stroke-width="1.5"/>
+<text x="38" y="515" font-size="15" text-anchor="start" fill="#c62828" font-weight="700">4. 대응</text>
+<rect x="130" y="518" width="745" height="58" rx="8" fill="#ffffff" stroke="#8c959f" stroke-width="1.5"/>
+<text x="502" y="542" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M8 승인 규칙</text>
+<text x="502" y="563" font-size="12" text-anchor="middle" fill="#1f2937">영향이 작으면 자동, 크면 사람이 승인. 모든 조치는 시간 제한과 되돌리기 포함</text>
+<rect x="130" y="606" width="178" height="56" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="219" y="630" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">IP 차단</text>
+<text x="219" y="650" font-size="12" text-anchor="middle" fill="#57606a">1차 방어선(eBPF)</text>
+<rect x="319" y="606" width="178" height="56" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="408" y="630" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">세션 · 키 회수</text>
+<text x="408" y="650" font-size="12" text-anchor="middle" fill="#57606a">계정 시스템</text>
+<rect x="508" y="606" width="178" height="56" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="597" y="630" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">서버 격리</text>
+<text x="597" y="650" font-size="12" text-anchor="middle" fill="#57606a">사람 승인 필수</text>
+<rect x="697" y="606" width="178" height="56" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="786" y="630" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">신고 자료 생성</text>
+<text x="786" y="650" font-size="12" text-anchor="middle" fill="#57606a">24시간 기한 관리</text>
+<polyline points="142,142 142,196" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="367,142 367,196" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="592,142 592,196" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="817,142 817,196" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="290,296 290,358" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="705,296 705,358" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="460,400 543,400" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)" marker-start="url(#mk)"/>
+<polyline points="290,454 290,516" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="705,454 705,516" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="219,576 219,604" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="408,576 408,604" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="597,576 597,604" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<polyline points="786,576 786,604" fill="none" stroke="#475467" stroke-width="1.8" marker-end="url(#mk)"/>
+<text x="152" y="180" font-size="12" text-anchor="start" fill="#57606a" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">로그 전송</text>
+<text x="715" y="506" font-size="12" text-anchor="start" fill="#57606a" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">대응 제안</text>
+<text x="300" y="506" font-size="12" text-anchor="start" fill="#57606a" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">탐지 결과</text>
+</svg>

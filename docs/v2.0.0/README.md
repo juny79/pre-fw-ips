@@ -19,6 +19,15 @@
     3. **1단계(Pre-FW IDS/IPS 완성) $\rightarrow$ 6단계(최종 사용자 방어막 완성) 순차 구축 마스터플랜:** 각 단계별 핵심 개발 모듈, 선행 단계와의 연동 프로토콜(OpenAPI, gRPC, STIX/TAXII, eBPF Agent), 검증 KPI 상세 설계
     4. **위협 시나리오별 종단간 연쇄 방어(Kill-Chain Defense) 작동 매트릭스:** 외부 공격이 최종 사용자 PC나 내부 핵심 DB에 도달하기 전 각 방어막이 어떻게 상호 신호를 주고받으며 차단하는지 시퀀스 정의
 
+* **[07_System_Operation_Visual_Guide.md](./07_System_Operation_Visual_Guide.md)** (`IPS-DOC-2026-V2.0-07`)
+  * **문서명:** 그림으로 보는 Pre-Firewall IDS/IPS 구동 설명서
+  * **주요 수록 내용:** 현재 구성도, 구동 순서, 관제 화면 읽는 법, 패킷 판정 과정, 시뮬레이션과 실제 동작의 차이, 알려진 한계
+
+* **[08_Integrated_Security_Development_Plan.md](./08_Integrated_Security_Development_Plan.md)** (`IPS-DOC-2026-V2.0-08`)
+  * **문서명:** 침해사고 원인 기반 종합 대응 보안 솔루션 개발계획서
+  * **주요 수록 내용:** 대형 침해사고의 원인 분석, AI 공격 동향, 모듈 구성, AI 안전장치, 18개월 일정, 사고 재현 시험 기준
+  * **현재 개발 순서의 기준 문서입니다.** 보고서 06의 개발 순서를 2026-12-25에 대체했습니다.
+
 ---
 
 ## 🔗 하위 버전 문서 참조 링크

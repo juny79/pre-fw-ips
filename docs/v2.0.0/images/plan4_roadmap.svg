@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 452" width="960" height="452" role="img" aria-label="개발 일정: 준비 단계부터 5단계까지 18개월 동안 진행하고 각 단계 끝에 통과 시험을 둔다" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6feb"/></marker>
+<marker id="mn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x=".5" y=".5" width="959" height="451" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<text x="249.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">1</text>
+<text x="288.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">2</text>
+<text x="327.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">3</text>
+<text x="366.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">4</text>
+<text x="405.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">5</text>
+<text x="444.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">6</text>
+<text x="483.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">7</text>
+<text x="522.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">8</text>
+<text x="561.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">9</text>
+<text x="600.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">10</text>
+<text x="639.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">11</text>
+<text x="678.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">12</text>
+<text x="717.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">13</text>
+<text x="756.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">14</text>
+<text x="795.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">15</text>
+<text x="834.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">16</text>
+<text x="873.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">17</text>
+<text x="912.5" y="40" font-size="12" text-anchor="middle" fill="#57606a">18</text>
+<text x="110" y="40" font-size="12" text-anchor="middle" fill="#57606a">개월</text>
+<line x1="230" y1="52" x2="230" y2="396" stroke="#e5e7eb"/>
+<line x1="347" y1="52" x2="347" y2="396" stroke="#e5e7eb"/>
+<line x1="464" y1="52" x2="464" y2="396" stroke="#e5e7eb"/>
+<line x1="581" y1="52" x2="581" y2="396" stroke="#e5e7eb"/>
+<line x1="698" y1="52" x2="698" y2="396" stroke="#e5e7eb"/>
+<line x1="815" y1="52" x2="815" y2="396" stroke="#e5e7eb"/>
+<line x1="932" y1="52" x2="932" y2="396" stroke="#e5e7eb"/>
+<text x="34" y="86" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">1단계</text>
+<text x="34" y="106" font-size="13" text-anchor="start" fill="#57606a">기록과 자산</text>
+<rect x="230" y="68" width="117" height="42" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="369" y="94" font-size="12" text-anchor="start" fill="#1f2937" font-weight="700">M5 로그 · M1 자산</text>
+<path d="M338 89L347 80L356 89L347 98z" fill="#c62828" stroke="#fff" stroke-width="2"/>
+<text x="34" y="152" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">2단계</text>
+<text x="34" y="172" font-size="13" text-anchor="start" fill="#57606a">계정과 유출 탐지</text>
+<rect x="347" y="134" width="156" height="42" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="525" y="160" font-size="12" text-anchor="start" fill="#1f2937" font-weight="700">M2 계정 · M4 API · M6 규칙</text>
+<path d="M494 155L503 146L512 155L503 164z" fill="#c62828" stroke="#fff" stroke-width="2"/>
+<text x="34" y="218" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">3단계</text>
+<text x="34" y="238" font-size="13" text-anchor="start" fill="#57606a">서버와 네트워크 센서</text>
+<rect x="464" y="200" width="195" height="42" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="681" y="226" font-size="12" text-anchor="start" fill="#1f2937" font-weight="700">M3 서버 · M4 실제 패킷 처리</text>
+<path d="M650 221L659 212L668 221L659 230z" fill="#c62828" stroke="#fff" stroke-width="2"/>
+<text x="34" y="284" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">4단계</text>
+<text x="34" y="304" font-size="13" text-anchor="start" fill="#57606a">AI 분석과 자동 대응</text>
+<rect x="581" y="266" width="195" height="42" rx="8" fill="#fff4dc" stroke="#b7791f" stroke-width="1.5"/>
+<text x="678.5" y="292" font-size="12" text-anchor="middle" fill="#1f2937" font-weight="700">M7 AI · M8 승인 대응</text>
+<path d="M767 287L776 278L785 287L776 296z" fill="#c62828" stroke="#fff" stroke-width="2"/>
+<text x="34" y="350" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">5단계</text>
+<text x="34" y="370" font-size="13" text-anchor="start" fill="#57606a">실증과 인증 준비</text>
+<rect x="776" y="332" width="156" height="42" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="854.0" y="358" font-size="12" text-anchor="middle" fill="#1f2937" font-weight="700">시범 운영 · 외부 점검</text>
+<path d="M923 353L932 344L941 353L932 362z" fill="#c62828" stroke="#fff" stroke-width="2"/>
+<path d="M34 424L43 415L52 424L43 433z" fill="#c62828"/>
+<text x="62" y="428" font-size="12" text-anchor="start" fill="#1f2937">통과 시험: 기준을 넘지 못하면 다음 단계로 가지 않음</text>
+</svg>

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="침해 단계별 방어: 침투, 자리잡기, 계정 탈취, 내부 이동, 유출의 다섯 단계마다 막거나 찾는 모듈을 둔다" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs>
+<marker id="mk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker>
+<marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c62828"/></marker>
+<marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a7f37"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6feb"/></marker>
+<marker id="mn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8c959f"/></marker>
+</defs>
+<rect x=".5" y=".5" width="959" height="439" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<text x="30" y="38" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">공격은 다섯 단계를 거치므로, 한 단계를 놓쳐도 다음 단계에서 잡도록 만듭니다</text>
+<rect x="24" y="64" width="160" height="112" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="104" y="92" font-size="15" text-anchor="middle" fill="#1f2937" font-weight="700">① 침투</text>
+<text x="104" y="122" font-size="13" text-anchor="middle" fill="#1f2937">미패치 서버</text>
+<text x="104" y="148" font-size="13" text-anchor="middle" fill="#1f2937">업로드 취약점</text>
+<polyline points="184,120 206,120" fill="none" stroke="#c62828" stroke-width="1.8" marker-end="url(#mr)"/>
+<polyline points="104,236 104,178" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<rect x="24" y="238" width="160" height="96" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="104" y="272" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">M1 취약점 · 노출 점검</text>
+<text x="104" y="304" font-size="13" text-anchor="middle" fill="#1f2937">M4 네트워크 차단</text>
+<rect x="208" y="64" width="160" height="112" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="288" y="92" font-size="15" text-anchor="middle" fill="#1f2937" font-weight="700">② 자리잡기</text>
+<text x="288" y="122" font-size="13" text-anchor="middle" fill="#1f2937">웹셸 설치</text>
+<text x="288" y="148" font-size="13" text-anchor="middle" fill="#1f2937">BPFDoor 은닉</text>
+<polyline points="368,120 390,120" fill="none" stroke="#c62828" stroke-width="1.8" marker-end="url(#mr)"/>
+<polyline points="288,236 288,178" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<rect x="208" y="238" width="160" height="96" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="288" y="272" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">M3 파일 · 소켓 점검</text>
+<text x="288" y="304" font-size="13" text-anchor="middle" fill="#1f2937">M6 웹셸 탐지 규칙</text>
+<rect x="392" y="64" width="160" height="112" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="472" y="92" font-size="15" text-anchor="middle" fill="#1f2937" font-weight="700">③ 계정 탈취</text>
+<text x="472" y="122" font-size="13" text-anchor="middle" fill="#1f2937">평문 비밀번호</text>
+<text x="472" y="148" font-size="13" text-anchor="middle" fill="#1f2937">서명키 유출</text>
+<polyline points="552,120 574,120" fill="none" stroke="#c62828" stroke-width="1.8" marker-end="url(#mr)"/>
+<polyline points="472,236 472,178" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<rect x="392" y="238" width="160" height="96" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="472" y="272" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">M2 비밀키 검색</text>
+<text x="472" y="304" font-size="13" text-anchor="middle" fill="#1f2937">미끼 계정(함정)</text>
+<rect x="576" y="64" width="160" height="112" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="656" y="92" font-size="15" text-anchor="middle" fill="#1f2937" font-weight="700">④ 내부 이동</text>
+<text x="656" y="122" font-size="13" text-anchor="middle" fill="#1f2937">관리망 접속</text>
+<text x="656" y="148" font-size="13" text-anchor="middle" fill="#1f2937">다른 서버 감염</text>
+<polyline points="736,120 758,120" fill="none" stroke="#c62828" stroke-width="1.8" marker-end="url(#mr)"/>
+<polyline points="656,236 656,178" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<rect x="576" y="238" width="160" height="96" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="656" y="272" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">M2 이상 로그인</text>
+<text x="656" y="304" font-size="13" text-anchor="middle" fill="#1f2937">M4 내부 통신 감시</text>
+<rect x="760" y="64" width="160" height="112" rx="8" fill="#fdecea" stroke="#c62828" stroke-width="1.5"/>
+<text x="840" y="92" font-size="15" text-anchor="middle" fill="#1f2937" font-weight="700">⑤ 유출</text>
+<text x="840" y="122" font-size="13" text-anchor="middle" fill="#1f2937">API 대량 조회</text>
+<text x="840" y="148" font-size="13" text-anchor="middle" fill="#1f2937">외부 전송</text>
+<polyline points="840,236 840,178" fill="none" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#mg)"/>
+<rect x="760" y="238" width="160" height="96" rx="8" fill="#e6f6ec" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="840" y="272" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">M4 조회량 급증 탐지</text>
+<text x="840" y="304" font-size="13" text-anchor="middle" fill="#1f2937">M8 세션 · 키 회수</text>
+<text x="34" y="212" font-size="12" text-anchor="start" fill="#57606a" stroke="#ffffff" stroke-width="5" stroke-linejoin="round" paint-order="stroke">막거나 찾아냄</text>
+<rect x="24" y="358" width="896" height="60" rx="8" fill="#e8f1fd" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="472" y="383" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">M5 통합 로그 보관소: 모든 단계의 기록을 1년 이상 보관</text>
+<text x="472" y="404" font-size="12" text-anchor="middle" fill="#57606a">사고가 난 뒤 언제, 어디로, 무엇이 나갔는지 원인을 밝히는 근거</text>
+</svg>
