@@ -110,6 +110,10 @@
         <div class="card-sub px-2.5 py-1.5 rounded font-mono text-xs text-emerald-400">
           🔒 KCMVP ARIA-256 / CC EAL4
         </div>
+
+        <button onclick="apiLogout()" class="px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs text-slate-200 transition">
+          로그아웃
+        </button>
       </div>
     </header>
 
@@ -654,7 +658,7 @@
             ④ 하이브리드 확장 룰셋 &amp; Shadow 시뮬레이션
           </button>
           <button onclick="switchSocTab('audit')" id="tab-btn-audit" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
-            ⑤ KCMVP 보안 감사 추적 (CC인증/보안기능확인서)
+            ⑤ 감사 로그
           </button>
         </div>
         <span class="font-mono text-xs text-slate-400">Polyglot DB: eBPF Map + PostgreSQL + ClickHouse</span>
@@ -797,11 +801,11 @@
         </div>
       </div>
 
-      <!-- TAB 5: KCMVP Chained HMAC Audit Trail -->
+      <!-- TAB 5: 감사 로그 -->
       <div id="tab-view-audit" class="hidden space-y-2 text-xs">
         <div class="card-sub rounded p-2.5 text-slate-300 flex items-center justify-between">
-          <span>국가용 보안요구사항 V3.0 (FAU 보안 감사 / FCS 암호 지원) 준수를 위해 모든 제어 명령은 이전 레코드 해시와 연결된 **체인형 KCMVP HMAC-SHA256 서명**과 함께 기록됩니다.</span>
-          <span class="font-mono text-emerald-400 font-bold">● 무결성 체인 검증 완료</span>
+          <span>로그인과 제어 명령을 기록합니다. 각 기록은 앞 기록의 서명을 포함해 HMAC-SHA256으로 서명하므로, 바뀌거나 지워지면 검사에서 드러납니다.</span>
+          <span id="audit-integrity" class="font-mono font-bold text-slate-400">검사 중</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse font-mono">
@@ -812,7 +816,7 @@
                 <th class="py-2 px-2">역할 / IP</th>
                 <th class="py-2 px-2">행위 유형</th>
                 <th class="py-2 px-2">대상 리소스 &amp; 상세</th>
-                <th class="py-2 px-2">KCMVP Chained HMAC-SHA256 서명</th>
+                <th class="py-2 px-2">HMAC-SHA256 서명</th>
               </tr>
             </thead>
             <tbody id="audit-tbody" class="divide-y divide-slate-800">
@@ -885,6 +889,10 @@
     async function fetchTelemetry() {
       try {
         const res = await fetch('/api/v1/architecture/telemetry');
+        if (res.status === 401) {
+          location.replace('/');   // 세션이 끝나면 로그인 화면으로 이동
+          return;
+        }
         const data = await res.json();
         latestTelemetry = data;
         renderTelemetry(data);
@@ -1350,9 +1358,26 @@
           <td class="py-1.5 px-2 text-amber-300/90 text-[11px]">${a.kcmvp_hmac.substring(0, 36)}...</td>
         </tr>
       `).join('');
+      await refreshAuditIntegrity();
+    }
+
+    async function refreshAuditIntegrity() {
+      const badge = document.getElementById('audit-integrity');
+      let result = { ok: false, message: '검사 결과를 받지 못했습니다.' };
+      try {
+        const res = await fetch('/api/v1/compliance/audits/verify');
+        if (res.ok) result = await res.json();
+      } catch (e) { /* 위의 실패 문구를 그대로 표시 */ }
+      badge.textContent = (result.ok ? '● 정상: ' : '▲ 이상: ') + result.message;
+      badge.className = 'font-mono font-bold ' + (result.ok ? 'text-emerald-400' : 'text-rose-400');
     }
 
     // Control Actions
+    async function apiLogout() {
+      await fetch('/api/v1/auth/logout', { method: 'POST' });
+      location.replace('/');
+    }
+
     async function apiSetScenario(sc) {
       await fetch('/api/v1/architecture/control', {
         method: 'POST',

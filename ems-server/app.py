@@ -9,29 +9,31 @@ Provides:
 4. Deep Packet PCAP Time-Machine Hex/ASCII & L7 Normalization Generator
 """
 
-import hashlib
-import hmac
 import json
 import math
 import os
 import random
 import sqlite3
+import sys
 import time
 import uuid
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+import audit
+import auth
 
 KST = timezone(timedelta(hours=9))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "control_plane.db")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
-KCMVP_SECRET_KEY = b"KCMVP-ARIA256-HMAC-SHA256-MASTER-KEY-2026-V1.1"
+NO_ADMIN_MESSAGE = "관리자 계정이 없습니다. 서버 PC에서 'python ems-server/app.py set-password'를 실행해 만드세요."
 
 app = FastAPI(
     title="Pre-Firewall S/W IDS/IPS Control Plane & SOC EMS API",
@@ -39,12 +41,37 @@ app = FastAPI(
     description="Enterprise Defense-in-Depth Security Architecture Performance & Control Plane API"
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# =====================================================================
+# Access Control (기본 차단: 아래 두 경로 외에는 모두 로그인 필요)
+# =====================================================================
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+PUBLIC_PATHS = {"/", "/api/v1/auth/login"}   # "/"는 로그인 전이면 로그인 화면을 돌려준다
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    # 대시보드와 API는 같은 주소에서 제공되므로 다른 출처의 변경 요청은 모두 거부한다.
+    # 쿠키는 포트를 구분하지 않아서 SameSite만으로는 같은 PC의 다른 로컬 웹앱을 막지 못한다.
+    origin = request.headers.get("origin")
+    if (request.method not in ("GET", "HEAD") and origin is not None
+            and origin != f"{request.url.scheme}://{request.headers.get('host')}"):
+        return JSONResponse({"detail": "다른 사이트에서 보낸 요청은 허용하지 않습니다."}, status_code=403)
+
+    conn = get_db()
+    try:
+        request.state.user = auth.session_user(conn, request.cookies.get(auth.SESSION_COOKIE))
+    finally:
+        conn.close()
+    if request.state.user is None and request.url.path not in PUBLIC_PATHS:
+        return JSONResponse({"detail": "로그인이 필요합니다."}, status_code=401)
+
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+# DNS 리바인딩 방지: 다른 도메인 이름으로 들어온 요청은 거부한다.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 # =====================================================================
 # Global Runtime State (Tier-0 eBPF Map & Simulation State)
@@ -102,30 +129,14 @@ def get_db():
     return conn
 
 
-def compute_kcmvp_hmac(prev_hash: str, actor: str, action: str, target: str, ts: str) -> str:
-    msg = f"{prev_hash}|{actor}|{action}|{target}|{ts}".encode("utf-8")
-    return hmac.new(KCMVP_SECRET_KEY, msg, hashlib.sha256).hexdigest()
-
-
-def append_audit_log(conn: sqlite3.Connection, actor_role: str, action_type: str, target: str, detail: str):
-    cur = conn.cursor()
-    cur.execute("SELECT kcmvp_hmac FROM audit_trails ORDER BY audit_id DESC LIMIT 1")
-    row = cur.fetchone()
-    prev_hash = row["kcmvp_hmac"] if row else "GENESIS_BLOCK_KCMVP_ARIA256_0000000000000000"
-    now_str = datetime.now(KST).isoformat()
-    digest = compute_kcmvp_hmac(prev_hash, actor_role, action_type, target, now_str)
-    cur.execute(
-        """
-        INSERT INTO audit_trails (actor_role, actor_ip, action_type, target_resource, detail_json, result, kcmvp_hmac, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (actor_role, "10.100.1.50", action_type, target, detail, "SUCCESS", digest, now_str)
-    )
-    conn.commit()
+def append_audit_log(conn: sqlite3.Connection, actor_role: str, action_type: str, target: str, detail: str,
+                     actor_ip: str = "local", result: str = "SUCCESS"):
+    audit.append(conn, datetime.now(KST).isoformat(), actor_role, action_type, target, detail, actor_ip, result)
 
 
 def init_db():
     conn = get_db()
+    auth.init_schema(conn)
     cur = conn.cursor()
 
     cur.execute("""
@@ -158,20 +169,6 @@ def init_db():
         mitre_id TEXT NOT NULL,
         raw_syntax TEXT NOT NULL,
         is_enabled INTEGER DEFAULT 1
-    )
-    """)
-
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS audit_trails (
-        audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
-        actor_role TEXT NOT NULL,
-        actor_ip TEXT NOT NULL,
-        action_type TEXT NOT NULL,
-        target_resource TEXT NOT NULL,
-        detail_json TEXT NOT NULL,
-        result TEXT NOT NULL,
-        kcmvp_hmac TEXT NOT NULL,
-        created_at TEXT NOT NULL
     )
     """)
 
@@ -219,14 +216,8 @@ def init_db():
         INSERT INTO signature_rules VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, rules)
 
-    # Seed Audit Trails if empty
-    cur.execute("SELECT COUNT(*) as cnt FROM audit_trails")
-    if cur.fetchone()["cnt"] == 0:
-        append_audit_log(conn, "SYS_ADMIN", "ENGINE_BOOT_INTEGRITY", "ips-core + xdp_pre_filter.bpf.o",
-                         json.dumps({"integrity": "VERIFIED", "kcmvp_module": "ARIA-256-GCM / SHA-256"}))
-        append_audit_log(conn, "POLICY_ADMIN", "CTI_FEED_SYNC", "KISA C-TAS & NCTI STIX/TAXII 2.1",
-                         json.dumps({"loaded_lpm_prefixes": 1842100, "map": "blacklist_map"}))
-
+    conn.commit()
+    audit.init(conn, datetime.now(KST).isoformat())
     conn.close()
 
 
@@ -578,21 +569,68 @@ class XdpBlockReq(BaseModel):
     propagate_bgp: bool = True
 
 
+class LoginReq(BaseModel):
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=256)
+
+
 @app.on_event("startup")
 def on_startup():
     init_db()
+    conn = get_db()
+    if not auth.has_admin(conn):
+        print(NO_ADMIN_MESSAGE, file=sys.stderr)
+    conn.close()
     # Pre-populate time series
     for _ in range(12):
         compute_5stage_architecture_metrics()
 
 
 @app.get("/", response_class=HTMLResponse)
-def serve_dashboard():
-    index_file = os.path.join(STATIC_DIR, "index.html")
+def serve_dashboard(request: Request):
+    index_file = os.path.join(STATIC_DIR, "index.html" if request.state.user else "login.html")
     if os.path.exists(index_file):
         with open(index_file, "r", encoding="utf-8") as f:
             return HTMLResponse(content=f.read())
     return HTMLResponse("<h1>SOC EMS UI Not Found</h1>", status_code=404)
+
+
+@app.post("/api/v1/auth/login")
+def api_login(req: LoginReq, request: Request):
+    conn = get_db()
+    try:
+        if not auth.has_admin(conn):
+            raise HTTPException(status_code=503, detail=NO_ADMIN_MESSAGE)
+        wait = auth.begin_attempt()
+        if wait:
+            raise HTTPException(status_code=429, detail=f"로그인 시도가 너무 많습니다. {wait}초 뒤에 다시 시도하세요.",
+                                headers={"Retry-After": str(wait)})
+        password_hash = auth.verify_password(conn, req.username, req.password)
+        if password_hash is None:
+            # 입력한 아이디는 남기지 않는다. 감사 로그 화면이 값을 HTML로 그대로 표시하기 때문이다.
+            append_audit_log(conn, "ANONYMOUS", "LOGIN_FAILED", "EMS Console", "{}", request.client.host, "FAILURE")
+            raise HTTPException(status_code=401, detail="아이디 또는 비밀번호가 맞지 않습니다.")
+        auth.reset_attempts()
+        append_audit_log(conn, "SYS_ADMIN", "LOGIN", "EMS Console", "{}", request.client.host)
+    finally:
+        conn.close()
+
+    response = JSONResponse({"status": "SUCCESS"})
+    response.set_cookie(auth.SESSION_COOKIE, auth.create_session(req.username, password_hash),
+                        max_age=auth.SESSION_TTL_SECONDS, httponly=True, samesite="strict",
+                        secure=request.url.scheme == "https")
+    return response
+
+
+@app.post("/api/v1/auth/logout")
+def api_logout(request: Request):
+    auth.end_session(request.cookies.get(auth.SESSION_COOKIE))
+    conn = get_db()
+    append_audit_log(conn, "SYS_ADMIN", "LOGOUT", "EMS Console", "{}", request.client.host)
+    conn.close()
+    response = JSONResponse({"status": "SUCCESS"})
+    response.delete_cookie(auth.SESSION_COOKIE)
+    return response
 
 
 @app.get("/api/v1/architecture/telemetry")
@@ -601,16 +639,16 @@ def api_get_telemetry():
 
 
 @app.post("/api/v1/architecture/control")
-def api_set_runtime_control(req: RuntimeControlReq):
+def api_set_runtime_control(req: RuntimeControlReq, request: Request):
     conn = get_db()
     if req.ips_enabled is not None:
         RUNTIME_STATE["ips_enabled"] = req.ips_enabled
         append_audit_log(conn, "SYS_ADMIN", "IPS_ENGINE_TOGGLE", "Pre-FW IPS Cluster",
-                         json.dumps({"ips_enabled": req.ips_enabled}))
+                         json.dumps({"ips_enabled": req.ips_enabled}), request.client.host)
     if req.bypass_nic_mode is not None:
         RUNTIME_STATE["bypass_nic_mode"] = req.bypass_nic_mode
         append_audit_log(conn, "SYS_ADMIN", "BYPASS_NIC_RELAY_SWITCH", "Silicom 40G Optical Bypass NIC",
-                         json.dumps({"bypass_nic_mode": req.bypass_nic_mode}))
+                         json.dumps({"bypass_nic_mode": req.bypass_nic_mode}), request.client.host)
     if req.scenario is not None:
         RUNTIME_STATE["scenario"] = req.scenario
     conn.close()
@@ -618,7 +656,7 @@ def api_set_runtime_control(req: RuntimeControlReq):
 
 
 @app.post("/api/v1/policies/rules/hot-reload")
-def api_rcu_hot_reload():
+def api_rcu_hot_reload(request: Request):
     t0 = time.perf_counter()
     # Simulate background Vectorscan compile + atomic ArcSwap pointer exchange
     RUNTIME_STATE["active_rule_ver"] += 1
@@ -633,7 +671,7 @@ def api_rcu_hot_reload():
                          "active_rules": RUNTIME_STATE["active_rules_count"],
                          "swap_time_ms": elapsed_ms,
                          "packet_drops": 0
-                     }))
+                     }), request.client.host)
     conn.close()
     return {
         "status": "SUCCESS",
@@ -645,7 +683,7 @@ def api_rcu_hot_reload():
 
 
 @app.post("/api/v1/mitigation/xdp-block")
-def api_add_xdp_block(req: XdpBlockReq):
+def api_add_xdp_block(req: XdpBlockReq, request: Request):
     t0 = time.perf_counter()
     cidr = req.ip_cidr.strip()
     if "/" not in cidr:
@@ -669,7 +707,8 @@ def api_add_xdp_block(req: XdpBlockReq):
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0 + 2.1, 2)
     conn = get_db()
     append_audit_log(conn, "SOAR_PLAYBOOK", "XDP_LPM_TRIE_INSERT", cidr,
-                     json.dumps({"ttl": req.ttl_seconds, "reason": req.reason_code, "bgp_flowspec": req.propagate_bgp}))
+                     json.dumps({"ttl": req.ttl_seconds, "reason": req.reason_code, "bgp_flowspec": req.propagate_bgp}),
+                     request.client.host)
     conn.close()
 
     return {
@@ -682,12 +721,12 @@ def api_add_xdp_block(req: XdpBlockReq):
 
 
 @app.delete("/api/v1/mitigation/xdp-block")
-def api_remove_xdp_block(ip_cidr: str):
+def api_remove_xdp_block(ip_cidr: str, request: Request):
     if ip_cidr in RUNTIME_STATE["ebpf_blacklist_map"]:
         del RUNTIME_STATE["ebpf_blacklist_map"][ip_cidr]
         conn = get_db()
         append_audit_log(conn, "POLICY_ADMIN", "XDP_LPM_TRIE_DELETE", ip_cidr,
-                         json.dumps({"action": "UNBLOCKED"}))
+                         json.dumps({"action": "UNBLOCKED"}), request.client.host)
         conn.close()
         return {"status": "DELETED", "ip_cidr": ip_cidr}
     raise HTTPException(status_code=404, detail="IP CIDR not found in XDP map")
@@ -765,6 +804,64 @@ def api_get_audits():
     return {"audits": rows}
 
 
+@app.get("/api/v1/compliance/audits/verify")
+def api_verify_audits():
+    conn = get_db()
+    try:
+        return audit.verify(conn)
+    except audit.AuditKeyError as e:
+        return {"ok": False, "message": str(e)}
+    finally:
+        conn.close()
+
+
+def set_password_command(username: str):
+    """관리자 계정을 만들거나 비밀번호를 바꾼다. 비밀번호는 화면에 표시되지 않는다."""
+    import getpass
+    print(f"관리자 '{username}'의 새 비밀번호를 입력하세요. ({auth.MIN_PASSWORD_LENGTH}자 이상, 입력해도 화면에 보이지 않습니다)")
+    password = getpass.getpass("비밀번호: ")
+    if password != getpass.getpass("한 번 더 입력: "):
+        sys.exit("두 비밀번호가 다릅니다. 저장하지 않았습니다.")
+    init_db()
+    conn = get_db()
+    try:
+        auth.set_password(conn, username, password, datetime.now(KST).isoformat())
+    except ValueError as e:
+        sys.exit(str(e))
+    finally:
+        conn.close()
+    print("저장했습니다.")
+
+
+def audit_command(accept: bool):
+    """감사 로그를 검사한다. accept면 확인을 받은 뒤 현재 기록을 새 기준으로 삼는다."""
+    if not os.path.exists(DB_PATH):
+        sys.exit(f"DB가 없습니다: {DB_PATH}")
+    conn = get_db()
+    try:
+        if accept:
+            print("현재 감사 로그를 정상으로 인정합니다. DB를 직접 옮기거나 새로 만든 경우에만 사용하세요.")
+            if input("계속하려면 yes를 입력하세요: ").strip() != "yes":
+                sys.exit("취소했습니다.")
+            audit.accept_current(conn, datetime.now(KST).isoformat())
+        result = audit.verify(conn)
+    except sqlite3.OperationalError as e:
+        sys.exit(f"감사 로그를 읽을 수 없습니다. 서버를 한 번 실행한 뒤 다시 시도하세요. ({e})")
+    except (audit.AuditKeyError, ValueError) as e:
+        sys.exit(str(e))
+    finally:
+        conn.close()
+    if not result["ok"]:
+        sys.exit(f"이상 발견: {result['message']}")
+    print(f"정상: {result['message']}")
+    sys.exit()
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] in (["verify-audit"], ["accept-audit"]):
+        audit_command(accept=sys.argv[1] == "accept-audit")
+    if sys.argv[1:2] == ["set-password"]:
+        set_password_command(sys.argv[2] if len(sys.argv) > 2 else "admin")
+        sys.exit()
     import uvicorn
     uvicorn.run(app, host="127.0.0.1", port=8090)
