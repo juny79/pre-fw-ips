@@ -1,0 +1,13 @@
+{
+  "ems_url": "https://10.77.10.5:8090",
+  "ca_file": "/etc/pfw-gateway/ems-ca.pem",
+  "token": "관제 화면의 보안망 탭에서 받은 게이트웨이 토큰",
+  "wan_interface": "enp1s0",
+  "admin_ips": ["10.77.10.10"],
+  "zones": {
+    "mgmt":   { "interface": "enp2s0.10", "network": "10.77.10.0/24" },
+    "server": { "interface": "enp2s0.20", "network": "10.77.20.0/24" },
+    "client": { "interface": "enp2s0.30", "network": "10.77.30.0/24" },
+    "device": { "interface": "enp2s0.40", "network": "10.77.40.0/24" }
+  }
+}

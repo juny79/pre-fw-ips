@@ -1,0 +1,4 @@
+# Linux에서 실행하는 파일은 Windows에서 받아도 줄바꿈이 바뀌면 안 된다.
+*.sh      text eol=lf
+*.service text eol=lf
+gateway/pfw_gateway.py text eol=lf

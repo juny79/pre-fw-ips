@@ -1,0 +1,35 @@
+[package]
+name = "endpoint-agent"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.92"
+description = "Endpoint antivirus agent for Windows and Linux (scan, quarantine, real-time watch)"
+
+[[bin]]
+name = "pfw-av"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+ctrlc = { version = "3.5.4", features = ["termination"] }
+ed25519-dalek = "3.0.0"
+getrandom = "0.4.4"
+hex = "0.4.3"
+notify = "9.0.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+ureq = { version = "3.6.0", features = ["json"] }
+walkdir = "3.1.1"
+yara-x = "1.19.0"
+zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[target."cfg(windows)".dependencies]
+windows-service = "0.8"
+windows-sys = { version = "0.101.0", features = ["Win32_Storage_FileSystem", "Win32_Foundation"] }
+
+[target."cfg(unix)".dependencies]
+libc = "0.2.192"

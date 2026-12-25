@@ -17,6 +17,7 @@ import sqlite3
 import sys
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
 
@@ -28,6 +29,8 @@ from pydantic import BaseModel, Field
 
 import audit
 import auth
+import endpoints
+import network
 
 KST = timezone(timedelta(hours=9))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -44,7 +47,8 @@ app = FastAPI(
 # =====================================================================
 # Access Control (기본 차단: 아래 두 경로 외에는 모두 로그인 필요)
 # =====================================================================
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+# 다른 PC에서 접속할 이름은 EMS_ALLOWED_HOSTS에 쉼표로 적는다.
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"] + [h.strip() for h in os.environ.get("EMS_ALLOWED_HOSTS", "").split(",") if h.strip()]
 PUBLIC_PATHS = {"/", "/api/v1/auth/login"}   # "/"는 로그인 전이면 로그인 화면을 돌려준다
 
 
@@ -59,7 +63,13 @@ async def require_login(request: Request, call_next):
 
     conn = get_db()
     try:
-        request.state.user = auth.session_user(conn, request.cookies.get(auth.SESSION_COOKIE))
+        if request.url.path.startswith(endpoints.AGENT_PREFIX):
+            # 백신 에이전트는 로그인 대신 토큰을 쓰고, 이 경로 밖으로는 접근할 수 없다.
+            request.state.user = request.state.agent = endpoints.authenticate(conn, request.headers.get("authorization"))
+        elif request.url.path.startswith(network.GATEWAY_PREFIX):
+            request.state.user = request.state.gateway = network.authenticate_gateway(conn, request.headers.get("authorization"))
+        else:
+            request.state.user = auth.session_user(conn, request.cookies.get(auth.SESSION_COOKIE))
     finally:
         conn.close()
     if request.state.user is None and request.url.path not in PUBLIC_PATHS:
@@ -137,6 +147,8 @@ def append_audit_log(conn: sqlite3.Connection, actor_role: str, action_type: str
 def init_db():
     conn = get_db()
     auth.init_schema(conn)
+    endpoints.init_schema(conn)
+    network.init_schema(conn)
     cur = conn.cursor()
 
     cur.execute("""
@@ -815,6 +827,182 @@ def api_verify_audits():
         conn.close()
 
 
+# =====================================================================
+# 엔드포인트 백신
+# =====================================================================
+@app.get("/api/v1/endpoints")
+def api_get_endpoints():
+    conn = get_db()
+    try:
+        return endpoints.overview(conn)
+    finally:
+        conn.close()
+
+
+@app.post("/api/v1/endpoints")
+def api_enroll_endpoint(req: endpoints.EnrollReq, request: Request):
+    conn = get_db()
+    try:
+        result = endpoints.enroll(conn, req.name, datetime.now(KST).isoformat())
+        # 감사 로그 화면은 값을 HTML로 표시하므로 사용자가 정한 이름은 남기지 않는다.
+        append_audit_log(conn, "SYS_ADMIN", "ENDPOINT_ENROLL", result["agent_id"], "{}", request.client.host)
+        return result
+    finally:
+        conn.close()
+
+
+@app.delete("/api/v1/endpoints/{agent_id}")
+def api_revoke_endpoint(agent_id: str, request: Request):
+    conn = get_db()
+    try:
+        if not endpoints.revoke(conn, agent_id):
+            raise HTTPException(status_code=404, detail="사용 중인 에이전트가 아닙니다.")
+        append_audit_log(conn, "SYS_ADMIN", "ENDPOINT_REVOKE", agent_id, "{}", request.client.host)
+        return {"status": "REVOKED"}
+    finally:
+        conn.close()
+
+
+@app.post("/api/v1/agent/heartbeat")
+def api_agent_heartbeat(beat: endpoints.Heartbeat, request: Request):
+    conn = get_db()
+    try:
+        endpoints.heartbeat(conn, request.state.agent, beat, datetime.now(KST).isoformat(),
+                            request.client.host, int(time.time()))
+        return {"status": "OK"}
+    finally:
+        conn.close()
+
+
+@app.post("/api/v1/agent/events")
+def api_agent_events(batch: endpoints.EventBatch, request: Request):
+    conn = get_db()
+    try:
+        saved = endpoints.save_events(conn, request.state.agent, batch.events, datetime.now(KST).isoformat())
+        response = network.respond(conn, request.state.agent, saved, int(time.time()))
+        if response:
+            append_audit_log(conn, "AUTO_RESPONSE", f"DEVICE_{response['action']}", f"device {response['device_id']}",
+                             "{}", request.client.host)
+        return {"saved": len(saved)}
+    finally:
+        conn.close()
+
+
+# =====================================================================
+# 보안망 (게이트웨이, 장비, 격리, 통신 규칙)
+# =====================================================================
+@contextmanager
+def admin_change():
+    """잘못된 입력은 422로, 없는 대상은 404로 바꾼다."""
+    conn = get_db()
+    try:
+        yield conn
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except LookupError:
+        raise HTTPException(status_code=404, detail="대상을 찾을 수 없습니다.")
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/network")
+def api_get_network():
+    with admin_change() as conn:
+        return network.overview(conn)
+
+
+@app.post("/api/v1/network/devices")
+def api_add_device(req: network.DeviceReq, request: Request):
+    with admin_change() as conn:
+        device_id = network.add_device(conn, req)
+        append_audit_log(conn, "SYS_ADMIN", "DEVICE_ADD", f"device {device_id}",
+                         json.dumps({"ip": req.ip, "zone": req.zone}), request.client.host)
+        return {"id": device_id}
+
+
+@app.delete("/api/v1/network/devices/{device_id}")
+def api_remove_device(device_id: int, request: Request):
+    with admin_change() as conn:
+        if not network.remove_device(conn, device_id):
+            raise LookupError
+        append_audit_log(conn, "SYS_ADMIN", "DEVICE_REMOVE", f"device {device_id}", "{}", request.client.host)
+        return {"status": "REMOVED"}
+
+
+@app.post("/api/v1/network/devices/{device_id}/isolate")
+def api_isolate_device(device_id: int, req: network.IsolateReq, request: Request):
+    with admin_change() as conn:
+        if not network.isolate(conn, device_id, req.reason, "admin", int(time.time())):
+            raise LookupError
+        append_audit_log(conn, "SYS_ADMIN", "DEVICE_ISOLATED", f"device {device_id}", "{}", request.client.host)
+        return {"status": "ISOLATED"}
+
+
+@app.post("/api/v1/network/devices/{device_id}/release")
+def api_release_device(device_id: int, request: Request):
+    with admin_change() as conn:
+        if not network.release(conn, device_id):
+            raise LookupError
+        append_audit_log(conn, "SYS_ADMIN", "DEVICE_RELEASED", f"device {device_id}", "{}", request.client.host)
+        return {"status": "RELEASED"}
+
+
+@app.post("/api/v1/network/rules")
+def api_add_network_rule(req: network.RuleReq, request: Request):
+    with admin_change() as conn:
+        rule_id = network.add_rule(conn, req)
+        append_audit_log(conn, "SYS_ADMIN", "NETWORK_RULE_ADD", f"rule {rule_id}",
+                         json.dumps(req.model_dump()), request.client.host)
+        return {"id": rule_id}
+
+
+@app.delete("/api/v1/network/rules/{rule_id}")
+def api_remove_network_rule(rule_id: int, request: Request):
+    with admin_change() as conn:
+        if not network.remove_rule(conn, rule_id):
+            raise LookupError
+        append_audit_log(conn, "SYS_ADMIN", "NETWORK_RULE_REMOVE", f"rule {rule_id}", "{}", request.client.host)
+        return {"status": "REMOVED"}
+
+
+@app.post("/api/v1/network/gateways")
+def api_enroll_gateway(req: endpoints.EnrollReq, request: Request):
+    with admin_change() as conn:
+        result = network.enroll_gateway(conn, req.name)
+        append_audit_log(conn, "SYS_ADMIN", "GATEWAY_ENROLL", result["gateway_id"], "{}", request.client.host)
+        return result
+
+
+@app.delete("/api/v1/network/gateways/{gateway_id}")
+def api_revoke_gateway(gateway_id: str, request: Request):
+    with admin_change() as conn:
+        if not network.revoke_gateway(conn, gateway_id):
+            raise LookupError
+        append_audit_log(conn, "SYS_ADMIN", "GATEWAY_REVOKE", gateway_id, "{}", request.client.host)
+        return {"status": "REVOKED"}
+
+
+@app.post("/api/v1/gateway/sync")
+def api_gateway_sync(status: network.GatewayStatus, request: Request):
+    """게이트웨이가 자기 상태를 알리고 최신 정책을 받아 간다."""
+    now = int(time.time())
+    with admin_change() as conn:
+        network.save_gateway_status(conn, request.state.gateway, status, now)
+        network.tick(conn, now)
+        return network.policy(conn, now)
+
+
+def server_options() -> Dict[str, Any]:
+    """기본은 이 PC에서만 접속. 다른 PC를 받으려면 HTTPS 인증서가 반드시 있어야 한다."""
+    host, cert, key = (os.environ.get(k) for k in ("EMS_HOST", "EMS_TLS_CERT", "EMS_TLS_KEY"))
+    host = host or "127.0.0.1"
+    if bool(cert) != bool(key):
+        sys.exit("EMS_TLS_CERT와 EMS_TLS_KEY는 함께 지정해야 합니다.")
+    if host not in ("127.0.0.1", "localhost") and not cert:
+        sys.exit("다른 PC의 접속을 받으려면 EMS_TLS_CERT와 EMS_TLS_KEY로 HTTPS 인증서를 지정하세요.")
+    return {"host": host, "port": int(os.environ.get("EMS_PORT", "8090")), "ssl_certfile": cert, "ssl_keyfile": key}
+
+
 def set_password_command(username: str):
     """관리자 계정을 만들거나 비밀번호를 바꾼다. 비밀번호는 화면에 표시되지 않는다."""
     import getpass
@@ -864,4 +1052,4 @@ if __name__ == "__main__":
         set_password_command(sys.argv[2] if len(sys.argv) > 2 else "admin")
         sys.exit()
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8090)
+    uvicorn.run(app, **server_options())

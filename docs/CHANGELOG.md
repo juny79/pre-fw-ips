@@ -6,6 +6,19 @@
 
 ## [Unreleased]
 
+### 🦠 백신 에이전트 (Endpoint Antivirus)
+* **`endpoint-agent/`** — 서버와 PC용 백신 첫 버전(`0.1.0`). 파일과 압축 검사, 격리와 복원, 실시간 감시, 랜섬웨어 징후 탐지, 서명된 규칙 업데이트
+  * 실행 전 차단과 랜섬웨어 중지는 아직 없음. 기존 백신을 대신할 수 없음
+* **`ems-server/endpoints.py`** — 에이전트 등록, 토큰 인증, 탐지 보고 API와 관제 화면 "⑥ 엔드포인트 백신" 추가
+* **`ems-server/app.py`** — HTTPS 접속 지원(`EMS_HOST`, `EMS_TLS_CERT`, `EMS_TLS_KEY`, `EMS_ALLOWED_HOSTS`). 인증서 없이는 외부 접속을 열지 않음
+
+### 🌐 보안망 (Security Network)
+* **`gateway/`** — 백신이 정상인 장비만 통신시키는 Linux 게이트웨이. 관제 서버와 끊겨도 마지막 정책 유지
+* **`ems-server/network.py`** — 장비 등록, 상태 판정, 자동 격리(1시간 5대 제한, 서버는 승인 후), 통신 규칙. 관제 화면 "⑦ 보안망" 추가
+* **`installer/`** — 백신을 Windows, Linux 서비스로 설치하는 프로그램. 실제 설치 시험은 GitHub 자동 시험에서 확인 예정
+* **`endpoint-agent`** — 서비스 실행(`protect`, `run`)과 실시간 감시 상태 보고 추가
+* **`gateway/tests/lab_test.py`** — 가상 장비로 차단, 격리, 장애 상황을 확인하는 시험 추가
+
 ### 🔒 보안 수정 (Security)
 * **`ems-server/app.py`, `ems-server/auth.py` — 로그인 추가와 외부 사이트 요청 차단**
   * 로그인하지 않으면 모든 API를 거부하고 로그인 화면(`ems-server/static/login.html`)만 표시
@@ -21,17 +34,19 @@
   * **주의:** 이전 키는 Git 이력에 남아 있으므로 다시 쓰면 안 됨. 기존 DB는 서버를 처음 실행할 때 자동 전환됨
 
 ### ⚙️ 개발 환경 (Tooling)
-* **`.github/workflows/test.yml`** — 코드를 올릴 때마다 관제 서버 시험(Linux, Windows)과 Rust 빌드를 자동 실행
+* **`.github/workflows/test.yml`** — 코드를 올릴 때마다 관제 서버 시험(Linux, Windows)과 Rust 시험(Linux, Windows), 가상 망 시험, 백신 설치 시험을 자동 실행
 * **`ems-server/requirements.txt`, `requirements-dev.txt`** — 패키지 버전 고정
 
 ### 📝 문서 추가 (Added)
 * **`docs/v2.0.0/07_System_Operation_Visual_Guide.md` (`IPS-DOC-2026-V2.0-07`)** — 구성도, 순서도, 실제 화면으로 현재 구동 방식을 설명하는 보고서와 이미지 9개 추가
 * **`docs/v2.0.0/08_Integrated_Security_Development_Plan.md` (`IPS-DOC-2026-V2.0-08`)** — 실제 침해사고 원인에서 출발한 종합 대응 솔루션 개발계획서 추가
+* **`docs/v2.0.0/09_Endpoint_Antivirus_Feature_Specification.md` (`IPS-DOC-2026-V2.0-09`)** — 공격 유형별 방어 기능 상세도와 백신 개발 명세 추가
+* **`docs/v2.0.0/10_Security_Network_Design_and_Build.md` (`IPS-DOC-2026-V2.0-10`)** — 보안망의 물리, 논리 설계와 설치 설명서 추가
 
 ### 🔄 계획 변경 (Changed)
 * **개발 순서 변경 (2026-12-25)** — 로그와 자산 관리(`v2.1.0`)를 먼저 개발하고, 실제 패킷 처리 엔진은 3단계(`v2.3.0`)로 이동
   * 보고서 06의 3.2장, 6장, 7장을 새 순서로 개정. 이전 로드맵 표는 6장에 접어서 보존
-  * 방화벽 · BGP 연동, ZTNA 정책 집행, 사용자 단말 에이전트는 18개월 이후 재검토
+  * 방화벽 · BGP 연동, ZTNA 정책 집행은 18개월 이후 재검토. 단말 백신 에이전트는 앞당겨 시작
   * 이미 배포된 `v2.0.0`과 겹치지 않도록 새 개발 버전은 `v2.1.0`부터 사용
 
 ---

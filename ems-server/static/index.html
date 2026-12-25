@@ -660,6 +660,12 @@
           <button onclick="switchSocTab('audit')" id="tab-btn-audit" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
             ⑤ 감사 로그
           </button>
+          <button onclick="switchSocTab('endpoints')" id="tab-btn-endpoints" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
+            ⑥ 엔드포인트 백신
+          </button>
+          <button onclick="switchSocTab('network')" id="tab-btn-network" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
+            ⑦ 보안망
+          </button>
         </div>
         <span class="font-mono text-xs text-slate-400">Polyglot DB: eBPF Map + PostgreSQL + ClickHouse</span>
       </div>
@@ -821,6 +827,105 @@
             </thead>
             <tbody id="audit-tbody" class="divide-y divide-slate-800">
             </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 6: 엔드포인트 백신 (실제 에이전트가 보낸 값만 표시) -->
+      <div id="tab-view-endpoints" class="hidden space-y-3 text-xs">
+        <div class="card-sub rounded p-2.5 text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <span>PC와 서버에 설치한 백신 에이전트의 상태와 탐지 기록입니다. 시뮬레이션이 아니라 에이전트가 보낸 실제 값입니다.</span>
+          <form onsubmit="event.preventDefault(); apiEnrollEndpoint();" class="flex gap-2">
+            <input id="endpoint-name" required maxlength="64" placeholder="PC 또는 서버 이름" aria-label="PC 또는 서버 이름" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+            <button class="px-3 py-1 rounded font-bold bg-sky-500 text-slate-950">에이전트 등록</button>
+          </form>
+        </div>
+        <div id="endpoint-token" class="hidden card-sub rounded p-2.5 text-amber-300 font-mono break-all" role="status"></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-2">이름</th><th class="py-2 px-2">컴퓨터 / OS</th><th class="py-2 px-2">상태</th>
+                <th class="py-2 px-2">프로그램 / 규칙 버전</th><th class="py-2 px-2"></th>
+              </tr>
+            </thead>
+            <tbody id="endpoints-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-2">시각</th><th class="py-2 px-2">이름</th><th class="py-2 px-2">판정</th>
+                <th class="py-2 px-2">탐지 이름</th><th class="py-2 px-2">파일</th><th class="py-2 px-2">조치</th>
+              </tr>
+            </thead>
+            <tbody id="endpoint-events-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 7: 보안망 (실제 장비와 게이트웨이의 상태만 표시) -->
+      <div id="tab-view-network" class="hidden space-y-3 text-xs">
+        <div class="card-sub rounded p-2.5 text-slate-300">
+          등록했고, 백신이 보고 중이고, 격리되지 않은 장비만 게이트웨이를 지나갈 수 있습니다. 나머지는 관제 서버에만 연결됩니다. 시뮬레이션이 아닌 실제 값입니다.
+        </div>
+        <div id="network-message" class="hidden card-sub rounded p-2.5 text-amber-300 font-mono break-all" role="status"></div>
+
+        <h3 class="font-bold text-slate-100">장비</h3>
+        <form id="device-form" onsubmit="event.preventDefault(); apiAddDevice(this);" class="flex flex-wrap gap-2">
+          <input name="name" required maxlength="64" placeholder="장비 이름" aria-label="장비 이름" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+          <select name="zone" aria-label="구역" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"><option value="client">직원 PC</option><option value="server">서버</option><option value="device">무인 장비</option><option value="mgmt">관리</option></select>
+          <input name="ip" required maxlength="15" placeholder="IP 주소" aria-label="IP 주소" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+          <input name="mac" required maxlength="17" placeholder="MAC 주소" aria-label="MAC 주소" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+          <select name="agent_id" id="device-agent" aria-label="백신 에이전트" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"></select>
+          <button class="px-3 py-1 rounded font-bold bg-sky-500 text-slate-950">장비 등록</button>
+        </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-2">이름</th><th class="py-2 px-2">구역</th><th class="py-2 px-2">주소</th><th class="py-2 px-2">통신</th><th class="py-2 px-2">이유</th><th class="py-2 px-2"></th>
+              </tr>
+            </thead>
+            <tbody id="devices-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+
+        <h3 class="font-bold text-slate-100">구역 사이에 허용한 통신 (적지 않은 통신은 모두 차단)</h3>
+        <form onsubmit="event.preventDefault(); apiAddNetworkRule(this);" class="flex flex-wrap gap-2">
+          <select name="src_zone" aria-label="출발 구역" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"><option value="client">직원 PC</option><option value="server">서버</option><option value="device">무인 장비</option><option value="mgmt">관리</option></select>
+          <input name="src_ip" maxlength="15" placeholder="출발 IP (비우면 전체)" aria-label="출발 IP" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+          <select name="dst_zone" aria-label="도착 구역" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"><option value="client">직원 PC</option><option value="server">서버</option><option value="device">무인 장비</option><option value="mgmt">관리</option><option value="internet">인터넷</option></select>
+          <input name="dst_ip" maxlength="15" placeholder="도착 IP (비우면 전체)" aria-label="도착 IP" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+          <select name="proto" aria-label="프로토콜" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"><option>tcp</option><option>udp</option></select>
+          <input name="port" required type="number" min="1" max="65535" placeholder="포트" aria-label="포트" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+          <button class="px-3 py-1 rounded font-bold bg-sky-500 text-slate-950">규칙 추가</button>
+        </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-2">출발</th><th class="py-2 px-2">도착</th><th class="py-2 px-2">포트</th><th class="py-2 px-2"></th>
+              </tr>
+            </thead>
+            <tbody id="network-rules-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+
+        <h3 class="font-bold text-slate-100">게이트웨이</h3>
+        <form onsubmit="event.preventDefault(); apiEnrollGateway(this);" class="flex flex-wrap gap-2">
+          <input name="name" required maxlength="64" placeholder="게이트웨이 이름" aria-label="게이트웨이 이름" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+          <button class="px-3 py-1 rounded font-bold bg-sky-500 text-slate-950">게이트웨이 등록</button>
+        </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-2">이름</th><th class="py-2 px-2">상태</th><th class="py-2 px-2">정책</th><th class="py-2 px-2">차단한 패킷 (정책 적용 뒤)</th><th class="py-2 px-2">문제</th><th class="py-2 px-2"></th>
+              </tr>
+            </thead>
+            <tbody id="gateways-tbody" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -1372,6 +1477,179 @@
       badge.className = 'font-mono font-bold ' + (result.ok ? 'text-emerald-400' : 'text-rose-400');
     }
 
+    // 파일 이름은 공격자가 정할 수 있으므로 HTML로 해석하지 않고 textContent로만 넣는다.
+    function fillRows(tbodyId, rows, emptyText) {
+      const cell = (value, className) => {
+        const td = document.createElement('td');
+        td.className = 'py-2 px-2 ' + (className || '');
+        value instanceof Node ? td.append(value) : td.textContent = value;
+        return td;
+      };
+      const body = document.getElementById(tbodyId);
+      body.replaceChildren(...rows.map(cells => {
+        const tr = document.createElement('tr');
+        tr.append(...cells.map(c => cell(...c)));
+        return tr;
+      }));
+      if (!rows.length) {
+        const td = cell(emptyText, 'text-slate-400');
+        td.colSpan = 6;
+        body.append(document.createElement('tr'));
+        body.lastChild.append(td);
+      }
+    }
+
+    async function refreshEndpoints() {
+      const res = await fetch('/api/v1/endpoints');
+      if (!res.ok) return;
+      const data = await res.json();
+      const stateOf = e => {
+        if (e.revoked) return ['해지됨', 'text-slate-500'];
+        if (!e.last_seen) return ['연결 전', 'text-slate-400'];
+        const online = Date.now() - new Date(e.last_seen) < 180000;
+        return [(online ? '● 연결됨 ' : '▲ 응답 없음 ') + e.last_seen.replace('T', ' ').substring(0, 19), online ? 'text-emerald-400' : 'text-amber-400'];
+      };
+      fillRows('endpoints-tbody', data.endpoints.map(e => {
+        let button = '';
+        if (!e.revoked) {
+          button = document.createElement('button');
+          button.textContent = '해지';
+          button.className = 'px-2 py-0.5 rounded border border-slate-700 text-rose-400';
+          button.onclick = () => apiRevokeEndpoint(e.agent_id, e.name);
+        }
+        return [[e.name, 'font-bold text-sky-400'], [e.hostname ? `${e.hostname} / ${e.os}` : '-'], stateOf(e),
+          [e.agent_version ? `${e.agent_version} / ${e.signature_version}` : '-'], [button]];
+      }), '등록한 에이전트가 없습니다.');
+      const actions = { none: '알림만', quarantined: '격리함', quarantine_failed: '격리 실패' };
+      fillRows('endpoint-events-tbody', data.events.map(v => [
+        [new Date(v.occurred_at * 1000).toLocaleString('ko-KR')], [v.endpoint_name, 'text-sky-400'],
+        [v.kind === 'ransomware' ? '랜섬웨어 의심' : v.severity === 'malicious' ? '악성' : '의심',
+          'font-bold ' + (v.severity === 'malicious' ? 'text-rose-400' : 'text-amber-400')],
+        [`${v.rule}: ${v.description}`], [v.path, 'font-mono break-all'], [actions[v.action], 'whitespace-nowrap'],
+      ]), '탐지 기록이 없습니다.');
+    }
+
+    async function apiEnrollEndpoint() {
+      const input = document.getElementById('endpoint-name');
+      const box = document.getElementById('endpoint-token');
+      const res = await fetch('/api/v1/endpoints', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: input.value })
+      });
+      box.classList.remove('hidden');
+      if (!res.ok) { box.textContent = '등록하지 못했습니다.'; return; }
+      box.textContent = `토큰은 지금 한 번만 보입니다. 해당 PC에서 pfw-av connect ${location.origin} 를 실행하고 붙여 넣으세요: ${(await res.json()).token}`;
+      input.value = '';
+      await refreshEndpoints();
+    }
+
+    async function apiRevokeEndpoint(agentId, name) {
+      if (!confirm(`'${name}' 에이전트의 연결을 해지할까요? 다시 연결하려면 새로 등록해야 합니다.`)) return;
+      await fetch('/api/v1/endpoints/' + encodeURIComponent(agentId), { method: 'DELETE' });
+      await refreshEndpoints();
+    }
+
+    // ---- 보안망 ----
+    const ZONE_NAMES = { mgmt: '관리', server: '서버', client: '직원 PC', device: '무인 장비', internet: '인터넷' };
+    const DEVICE_STATES = {
+      allowed: ['● 허용', 'text-emerald-400'], exempt: ['● 허용 (백신 없음)', 'text-slate-300'],
+      unprotected: ['▲ 차단', 'text-amber-400'], isolated: ['■ 격리', 'text-rose-400'],
+    };
+
+    function actionButtons(...items) {
+      const box = document.createElement('div');
+      box.className = 'flex gap-1 justify-end whitespace-nowrap';
+      for (const [label, color, onclick] of items) {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.className = 'px-2 py-0.5 rounded border border-slate-700 ' + color;
+        button.onclick = onclick;
+        box.append(button);
+      }
+      return box;
+    }
+
+    async function refreshNetwork() {
+      const [res, endpointRes] = await Promise.all([fetch('/api/v1/network'), fetch('/api/v1/endpoints')]);
+      if (!res.ok || !endpointRes.ok) return;
+      const data = await res.json();
+      const used = new Set(data.devices.map(d => d.agent_id));
+      const agents = (await endpointRes.json()).endpoints.filter(e => !e.revoked && !used.has(e.agent_id));
+      const select = document.getElementById('device-agent');
+      const chosen = select.value;
+      select.replaceChildren(new Option('백신 설치 불가 장비', ''), ...agents.map(a => new Option('백신: ' + a.name, a.agent_id)));
+      if (agents.some(a => a.agent_id === chosen)) select.value = chosen;
+
+      fillRows('devices-tbody', data.devices.map(d => {
+        const buttons = [];
+        if (d.state === 'isolated') buttons.push(['격리 해제', 'text-emerald-400', () => apiRelease(d)]);
+        else {
+          buttons.push(['격리', 'text-rose-400', () => apiIsolate(d)]);
+          if (d.pending_reason) buttons.push(['요청 기각', 'text-slate-300', () => apiRelease(d)]);
+        }
+        buttons.push(['삭제', 'text-slate-400', () => networkDelete('devices/' + d.id, `'${d.name}' 장비를 삭제할까요? 삭제하면 통신이 차단됩니다.`)]);
+        const why = d.pending_reason ? '격리 승인 필요: ' + d.pending_reason : d.why;
+        return [[d.name, 'font-bold text-sky-400'], [ZONE_NAMES[d.zone]], [`${d.ip} / ${d.mac}`, 'font-mono'],
+          [DEVICE_STATES[d.state][0], 'whitespace-nowrap font-bold ' + DEVICE_STATES[d.state][1]],
+          [why, d.pending_reason ? 'text-rose-400 font-bold' : ''], [actionButtons(...buttons)]];
+      }), '등록한 장비가 없습니다.');
+      const side = (zone, ip) => ZONE_NAMES[zone] + (ip ? ` (${ip})` : '');
+      fillRows('network-rules-tbody', data.rules.map(r => [
+        [side(r.src_zone, r.src_ip)], [side(r.dst_zone, r.dst_ip)], [`${r.proto} ${r.port}`, 'font-mono'],
+        [actionButtons(['삭제', 'text-slate-400', () => networkDelete('rules/' + r.id, '이 통신을 차단할까요?')])],
+      ]), '허용한 통신이 없습니다. 구역 사이의 통신이 모두 차단됩니다.');
+      fillRows('gateways-tbody', data.gateways.map(g => {
+        const online = g.last_seen && data.now - g.last_seen < 30;
+        const state = !g.last_seen ? ['연결 전', 'text-slate-400'] : online ? ['● 연결됨', 'text-emerald-400'] : ['▲ 응답 없음', 'text-amber-400'];
+        return [[g.name, 'font-bold text-sky-400'], state,
+          [!g.last_seen ? '-' : g.applied === data.policy_version ? '최신' : '적용 전', g.applied === data.policy_version ? 'text-emerald-400' : 'text-amber-400'],
+          [(g.dropped || 0).toLocaleString()], [[g.error, g.skipped].filter(Boolean).join(' / ') || '없음', 'break-all'],
+          [actionButtons(['해지', 'text-rose-400', () => networkDelete('gateways/' + encodeURIComponent(g.gateway_id), `'${g.name}' 게이트웨이의 연결을 해지할까요?`)])]];
+      }), '등록한 게이트웨이가 없습니다.');
+    }
+
+    function networkMessage(text) {
+      const box = document.getElementById('network-message');
+      box.textContent = text;
+      box.classList.toggle('hidden', !text);
+    }
+
+    async function networkSend(method, path, body) {
+      const res = await fetch('/api/v1/network/' + path, {
+        method, headers: { 'Content-Type': 'application/json' }, body: body && JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      const detail = Array.isArray(data.detail) ? data.detail.map(d => d.msg.replace('Value error, ', '')).join(' / ') : data.detail;
+      networkMessage(res.ok ? '' : '처리하지 못했습니다: ' + (detail || res.status));
+      await refreshNetwork();
+      return res.ok ? data : null;
+    }
+
+    const networkDelete = (path, question) => confirm(question) && networkSend('DELETE', path);
+    const apiRelease = d => confirm(`'${d.name}': 위협을 제거했는지 확인했나요? 확인을 누르면 격리 또는 격리 요청을 해제합니다.`)
+      && networkSend('POST', `devices/${d.id}/release`);
+
+    async function apiIsolate(d) {
+      const reason = prompt(`'${d.name}'의 통신을 끊습니다. 관제 서버 연결만 남습니다. 이유를 적으세요.`, d.pending_reason || '');
+      if (reason && reason.trim()) await networkSend('POST', `devices/${d.id}/isolate`, { reason: reason.trim().slice(0, 200) });
+    }
+
+    async function apiAddDevice(form) {
+      const body = Object.fromEntries(new FormData(form));
+      if (await networkSend('POST', 'devices', { ...body, agent_id: body.agent_id || null })) form.reset();
+    }
+
+    async function apiAddNetworkRule(form) {
+      const body = Object.fromEntries(new FormData(form));
+      if (await networkSend('POST', 'rules', { ...body, port: Number(body.port), src_ip: body.src_ip || null, dst_ip: body.dst_ip || null })) form.reset();
+    }
+
+    async function apiEnrollGateway(form) {
+      const result = await networkSend('POST', 'gateways', { name: form.elements.name.value });
+      if (!result) return;
+      form.reset();
+      networkMessage('토큰은 지금 한 번만 보입니다. 게이트웨이의 config.json에 넣으세요: ' + result.token);
+    }
+
     // Control Actions
     async function apiLogout() {
       await fetch('/api/v1/auth/logout', { method: 'POST' });
@@ -1453,7 +1731,7 @@
     }
 
     function switchSocTab(tabKey) {
-      ['alerts', 'xdp', 'assets', 'rules', 'audit'].forEach(k => {
+      ['alerts', 'xdp', 'assets', 'rules', 'audit', 'endpoints', 'network'].forEach(k => {
         const btn = document.getElementById('tab-btn-' + k);
         const view = document.getElementById('tab-view-' + k);
         if (k === tabKey) {
@@ -1464,6 +1742,10 @@
           view.classList.add('hidden');
         }
       });
+      if (tabKey === 'endpoints') refreshEndpoints();
+      else document.getElementById('endpoint-token').classList.add('hidden');
+      if (tabKey === 'network') refreshNetwork();
+      else networkMessage('');
     }
 
     // Boot
@@ -1472,6 +1754,10 @@
       await loadAlertsAndForensics();
       await loadStaticTables();
       setInterval(fetchTelemetry, 1000);
+      setInterval(() => {
+        if (!document.getElementById('tab-view-endpoints').classList.contains('hidden')) refreshEndpoints();
+        if (!document.getElementById('tab-view-network').classList.contains('hidden')) refreshNetwork();
+      }, 5000);
     });
   </script>
 </body>

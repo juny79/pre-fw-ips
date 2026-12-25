@@ -24,12 +24,35 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -r ems-server/requirements-dev.txt
       - run: python -m pytest ems-server/tests
+      - run: python -m pytest gateway/tests/test_render.py
 
-  ips-core:
-    runs-on: ubuntu-latest
+  # 가상 장비 여러 대로 실제 차단과 격리를 시험한다.
+  network-lab:
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: cargo test
+      - run: sudo apt-get update && sudo apt-get install -y nftables
+      - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -r ems-server/requirements.txt
+      - run: sudo unshare -nm /tmp/venv/bin/python gateway/tests/lab_test.py
+
+  rust:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --workspace --locked
+      # 설치 프로그램으로 실제 서비스를 설치하고, 시험 파일이 격리되는지 본 뒤 제거한다.
+      - if: runner.os == 'Linux'
+        run: sudo bash installer/tests/linux.sh target/debug/pfw-av
+      - if: runner.os == 'Windows'
+        shell: powershell
+        run: installer/tests/windows.ps1 -Source target/debug/pfw-av.exe

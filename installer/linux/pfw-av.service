@@ -1,0 +1,25 @@
+[Unit]
+Description=PFW antivirus agent
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/sbin/pfw-av --data-dir /var/lib/pfw-av run
+Restart=always
+RestartSec=5
+UMask=0077
+# 다른 프로그램의 파일을 검사하고 격리해야 하므로 PrivateTmp, ProtectHome, ProtectSystem은 쓰지 않는다.
+NoNewPrivileges=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+# 업무 프로그램에 자리를 내준다.
+Nice=10
+IOSchedulingClass=idle
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target

@@ -20,6 +20,8 @@
   * **[06. 전사 종단간 다계층 방어 체계 종합 설계, 현행 단계 점검 및 최종 사용자 방어막 구축 마스터플랜](docs/v2.0.0/06_Enterprise_End_to_End_Security_Master_Plan.md)** (`IPS-DOC-2026-V2.0-06`)
   * **[07. 그림으로 보는 구동 설명서](docs/v2.0.0/07_System_Operation_Visual_Guide.md)** (`IPS-DOC-2026-V2.0-07`) — 처음 보는 분은 이 문서부터 읽으세요
   * **[08. 침해사고 원인 기반 종합 대응 보안 솔루션 개발계획서](docs/v2.0.0/08_Integrated_Security_Development_Plan.md)** (`IPS-DOC-2026-V2.0-08`) — **현재 개발 순서의 기준 문서.** 다음 작업은 1단계 로그와 자산 관리(`v2.1.0`)
+  * **[09. 공격 유형별 방어 기능 상세도와 백신 에이전트 개발 명세](docs/v2.0.0/09_Endpoint_Antivirus_Feature_Specification.md)** (`IPS-DOC-2026-V2.0-09`) — 서버와 PC용 백신의 기능, 사용 방법, 현재 한계
+  * **[10. 백신 연동 보안망 설계와 구축](docs/v2.0.0/10_Security_Network_Design_and_Build.md)** (`IPS-DOC-2026-V2.0-10`) — 장비 구성, 구역 분리, 게이트웨이와 백신 설치 방법
 * **[이전 릴리스: `v1.1.0 ~ v1.1.1` 풀스택 SOC 관제 백엔드 및 실물 토폴로지 대시보드 구축 보고서](docs/v1.1.0/README.md)**
   * **[05. SOC 통합 보안 관제(EMS) 백엔드 서버 및 웹 대시보드 구축 보고서](docs/v1.1.0/05_SOC_EMS_Backend_and_Dashboard_Guide.md)** (`IPS-DOC-2026-V1.1-05`)
 * **[베이스라인 릴리스: `v1.0.0` 보고서 인덱스](docs/v1.0.0/README.md)**
@@ -52,6 +54,9 @@ pre-fw-ips/
 │   ├── include/
 │   │   └── common_maps.h                       # 커널-유저 공간 공유 구조체
 │   └── xdp_pre_filter.bpf.c                    # XDP 초고속 차단 및 AF_XDP 리다이렉트
+├── endpoint-agent/                             # 서버와 PC용 백신 에이전트 (Rust, 개발판)
+├── gateway/                                    # 보안 게이트웨이: 구역 분리와 단말 격리 (Linux nftables)
+├── installer/                                  # 백신 설치 프로그램 (Windows, Linux)
 └── ips-core/                                   # [Tier 2] User-space DPI 인라인 엔진 (Rust)
     ├── Cargo.toml
     └── src/

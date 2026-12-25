@@ -1,5 +1,10 @@
 [workspace]
 members = [
     "ips-core",
+    "endpoint-agent",
 ]
-resolver = "2"
+resolver = "3"
+
+# 압축 해제와 엔트로피 계산이 많아 디버그 빌드에서도 의존성은 최적화한다.
+[profile.dev.package."*"]
+opt-level = 2

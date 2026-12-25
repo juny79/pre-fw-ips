@@ -1,0 +1,30 @@
+[Unit]
+Description=PFW security gateway agent
+# 랜 포트가 켜지기 전에 차단 규칙부터 넣는다.
+DefaultDependencies=no
+After=local-fs.target nftables.service
+Before=network-pre.target shutdown.target
+Wants=network-pre.target
+Conflicts=shutdown.target
+StartLimitIntervalSec=0
+
+[Service]
+ExecStartPre=/usr/bin/python3 -I /usr/local/lib/pfw-gateway/pfw_gateway.py boot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/pfw-gateway/pfw_gateway.py run
+Restart=always
+RestartSec=5
+UMask=0077
+StateDirectory=pfw-gateway
+StateDirectoryMode=0700
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target
