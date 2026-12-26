@@ -922,7 +922,7 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-slate-800 text-slate-400">
-                <th class="py-2 px-2">이름</th><th class="py-2 px-2">상태</th><th class="py-2 px-2">정책</th><th class="py-2 px-2">차단한 패킷 (정책 적용 뒤)</th><th class="py-2 px-2">문제</th><th class="py-2 px-2"></th>
+                <th class="py-2 px-2">이름</th><th class="py-2 px-2">상태</th><th class="py-2 px-2">역할</th><th class="py-2 px-2">정책</th><th class="py-2 px-2">차단한 패킷 (정책 적용 뒤)</th><th class="py-2 px-2">문제</th><th class="py-2 px-2"></th>
               </tr>
             </thead>
             <tbody id="gateways-tbody" class="divide-y divide-slate-800"></tbody>
@@ -1600,7 +1600,8 @@
       fillRows('gateways-tbody', data.gateways.map(g => {
         const online = g.last_seen && data.now - g.last_seen < 30;
         const state = !g.last_seen ? ['연결 전', 'text-slate-400'] : online ? ['● 연결됨', 'text-emerald-400'] : ['▲ 응답 없음', 'text-amber-400'];
-        return [[g.name, 'font-bold text-sky-400'], state,
+        const role = !online ? ['-', 'text-slate-400'] : g.role === 'active' ? ['통신 담당', 'text-emerald-400'] : g.role === 'standby' ? ['대기', 'text-slate-300'] : ['단독', 'text-slate-300'];
+        return [[g.name, 'font-bold text-sky-400'], state, role,
           [!g.last_seen ? '-' : g.applied === data.policy_version ? '최신' : '적용 전', g.applied === data.policy_version ? 'text-emerald-400' : 'text-amber-400'],
           [(g.dropped || 0).toLocaleString()], [[g.error, g.skipped].filter(Boolean).join(' / ') || '없음', 'break-all'],
           [actionButtons(['해지', 'text-rose-400', () => networkDelete('gateways/' + encodeURIComponent(g.gateway_id), `'${g.name}' 게이트웨이의 연결을 해지할까요?`)])]];

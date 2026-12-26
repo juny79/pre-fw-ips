@@ -14,10 +14,12 @@
 
 ### 🌐 보안망 (Security Network)
 * **`gateway/`** — 백신이 정상인 장비만 통신시키는 Linux 게이트웨이. 관제 서버와 끊겨도 마지막 정책 유지
+  * 2대로 이중화 지원(keepalived). 담당 장비가 고장 나면 대기 장비가 대표 주소를 넘겨받음
+  * ufw를 꺼도 설치를 거부하던 문제 수정
 * **`ems-server/network.py`** — 장비 등록, 상태 판정, 자동 격리(1시간 5대 제한, 서버는 승인 후), 통신 규칙. 관제 화면 "⑦ 보안망" 추가
-* **`installer/`** — 백신을 Windows, Linux 서비스로 설치하는 프로그램. 실제 설치 시험은 GitHub 자동 시험에서 확인 예정
+* **`installer/`** — 백신을 Windows, Linux 서비스로 설치하는 프로그램. GitHub 자동 시험에서 설치부터 제거까지 확인
 * **`endpoint-agent`** — 서비스 실행(`protect`, `run`)과 실시간 감시 상태 보고 추가
-* **`gateway/tests/lab_test.py`** — 가상 장비로 차단, 격리, 장애 상황을 확인하는 시험 추가
+* **`gateway/tests/`** — 가상 장비로 차단, 격리, 장애(`lab_test.py`)와 이중화 전환(`ha_lab_test.py`), 실제 설치(`install_test.sh`)를 확인하는 시험 추가
 
 ### 🔒 보안 수정 (Security)
 * **`ems-server/app.py`, `ems-server/auth.py` — 로그인 추가와 외부 사이트 요청 차단**

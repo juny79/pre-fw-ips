@@ -193,3 +193,21 @@ def test_rules(net):
     for bad in ({"src_zone": "internet"}, {"dst_zone": "client"}, {"port": 0}, {"proto": "any"}, {"dst_ip": "x"}):
         assert net.client.post(f"{NET}/rules", json={**rule, **bad}).status_code == 422
     assert not any(r["src_zone"] == "server" for r in before["rules"])   # 서버가 먼저 나가는 길은 기본으로 없다
+
+
+def test_gateway_role(net):
+    def shown():
+        return net.client.get(NET).json()["gateways"][0]["role"]
+    net.sync()
+    assert shown() == ""
+    net.sync(role="standby")
+    assert shown() == "standby"
+    assert net.client.post(SYNC, json={"applied": "", "role": "x"}, headers=net.gateway).status_code == 422
+
+
+def test_old_database_gets_role_column():
+    conn = network.sqlite3.connect(":memory:")
+    network.init_schema(conn)
+    conn.execute("ALTER TABLE network_gateways DROP COLUMN role")
+    network.init_schema(conn)
+    conn.execute("SELECT role FROM network_gateways")

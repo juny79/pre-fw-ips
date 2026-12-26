@@ -105,18 +105,20 @@ def wait_for(condition, seconds=10):
     return None
 
 
-def build_network():
+def build_network(gateways):
+    """gateways: {이름: 구역마다 쓰는 주소의 마지막 숫자}. PC와 서버의 기본 경로는 언제나 GATEWAY(.1)다."""
     sh("mount -t tmpfs tmpfs /run")
-    for name in [*HOSTS, "gw", "sw"]:
+    for name in [*HOSTS, *gateways, "sw"]:
         sh(f"ip netns add {name}")
         sh(f"ip -n {name} link set lo up")
     for zone, address in GATEWAY.items():
         sh(f"ip -n sw link add {zone} type bridge")
         sh(f"ip -n sw link set {zone} up")
-        sh(f"ip -n gw link add {zone}0 type veth peer name up-{zone} netns sw")
-        sh(f"ip -n sw link set up-{zone} master {zone} up")
-        sh(f"ip -n gw addr add {address}/24 dev {zone}0")
-        sh(f"ip -n gw link set {zone}0 up")
+        for gw, last in gateways.items():
+            sh(f"ip -n {gw} link add {zone}0 type veth peer name {gw}-{zone} netns sw")
+            sh(f"ip -n sw link set {gw}-{zone} master {zone} up")
+            sh(f"ip -n {gw} addr add {address[:-1]}{last}/24 dev {zone}0")
+            sh(f"ip -n {gw} link set {zone}0 up")
     for name, (zone, address) in HOSTS.items():
         sh(f"ip -n {name} link add eth0 address {MAC[name]} type veth peer name p-{name} netns sw")
         sh(f"ip -n sw link set p-{name} master {zone} up")
@@ -143,9 +145,9 @@ class Lab:
         self.processes[name] = subprocess.Popen(["ip", "netns", "exec", ns, *command], stdout=log, stderr=log,
                                                 env={**os.environ, **env})
 
-    def stop(self, name):
+    def stop(self, name, kill=False):
         process = self.processes.pop(name)
-        process.terminate()
+        process.kill() if kill else process.terminate()
         process.wait(10)
 
     def start_ems(self):
@@ -167,9 +169,22 @@ class Lab:
         except OSError:
             return False
 
-    def start_gateway(self):
-        self.start("gateway", "gw", sys.executable, os.path.join(ROOT, "gateway", "pfw_gateway.py"),
-                   "--config", self.work + "/gateway.json", "--state-dir", self.work, "--nft", NFT, "run")
+    def gateway_command(self, gw, command):
+        return [sys.executable, "-I", self.work + "/pfw_gateway.py", "--config", f"{self.work}/{gw}.json",
+                "--state-dir", f"{self.work}/{gw}", "--nft", NFT, command]
+
+    def enroll_gateway(self, gw, **extra):
+        os.makedirs(f"{self.work}/{gw}", exist_ok=True)
+        shutil.copy(os.path.join(ROOT, "gateway", "pfw_gateway.py"), self.work)
+        token = self.call("ems", "POST", "network/gateways", {"name": gw})["token"]
+        with open(f"{self.work}/{gw}.json", "w") as f:
+            json.dump({"ems_url": f"https://{EMS}:8090", "ca_file": self.work + "/cert.pem", "token": token,
+                       "wan_interface": "wan0", "admin_ips": [HOSTS["admin"][1]],
+                       "zones": {z: {"interface": z + "0", "network": GATEWAY[z][:-1] + "0/24"} for z in GATEWAY if z != "wan"},
+                       **extra}, f)
+
+    def start_gateway(self, gw="gw"):
+        self.start(gw, gw, *self.gateway_command(gw, "run"))
 
     def call(self, ns, method, path, body=None, token=None):
         headers = {"Content-Type": "application/json"}
@@ -219,8 +234,8 @@ class Lab:
             "rule": "Ransom_Decoy_Touched", "description": "lab", "path": "x", "sha256": "", "action": "none"}]}, device["token"])
 
 
-def main(work):
-    build_network()
+def main(work, run, gateways):
+    build_network(gateways)
     for name, ports in LISTEN.items():
         for port in ports:
             serve(name, port)
@@ -231,8 +246,8 @@ def main(work):
         for name in list(lab.processes):
             lab.stop(name)
         if not all(results):
-            for name in ("ems", "gateway"):
-                print(f"--- {name}.log", open(f"{work}/{name}.log").read()[-3000:], sep="\n")
+            for name in sorted(f for f in os.listdir(work) if f.endswith(".log")):
+                print(f"--- {name}", open(f"{work}/{name}").read()[-3000:], sep="\n")
     print(f"\n{sum(results)}/{len(results)} 통과")
     return all(results) and len(results) > 0
 
@@ -240,11 +255,7 @@ def main(work):
 def run(lab):
     lab.start_ems()
     lab.login()
-    token = lab.call("ems", "POST", "network/gateways", {"name": "lab"})["token"]
-    with open(lab.work + "/gateway.json", "w") as f:
-        json.dump({"ems_url": f"https://{EMS}:8090", "ca_file": lab.work + "/cert.pem", "token": token,
-                   "wan_interface": "wan0", "admin_ips": [HOSTS["admin"][1]],
-                   "zones": {z: {"interface": z + "0", "network": GATEWAY[z][:-1] + "0/24"} for z in GATEWAY if z != "wan"}}, f)
+    lab.enroll_gateway("gw")
     lab.start_gateway()
     pc1, pc2, srv, admin = (lab.device(n, z) for n, z in (("pc1", "client"), ("pc2", "client"), ("srv", "server"), ("admin", "mgmt")))
 
@@ -261,7 +272,7 @@ def run(lab):
     check("PC → 업무 서버 443 허용", wait_for(lambda: can("pc1", "srv", 443)) is not None)
     check("PC → 인터넷 443 허용 (주소 변환 포함)", can("pc1", "web", 443))
     check("PC → 서버 원격 접속 22 차단", not can("pc1", "srv", 22))
-    check("관리자 PC → 서버 22 허용", can("admin", "srv", 22))
+    check("관리자 PC → 서버 22 허용", wait_for(lambda: can("admin", "srv", 22)) is not None)
     check("PC → 프린터 출력 9100만 허용", can("pc1", "prn", 9100) and not can("pc1", "prn", 80))
     check("프린터 → 서버, 인터넷 차단", not can("prn", "srv", 443) and not can("prn", "web", 443))
     check("PC → 관리 구역 차단", not can("pc1", "admin", 445))
@@ -321,7 +332,7 @@ def run(lab):
     time.sleep(STALE + 3)
     check("관제 서버가 꺼져도 정상 PC는 계속 통신", can("pc1", "srv", 443))
     check("관제 서버가 꺼져도 차단은 유지", not can("pc2", "srv", 443) and not can("pc1", "srv", 22))
-    lab.stop("gateway")
+    lab.stop("gw")
     check("게이트웨이 프로그램이 꺼져도 규칙 유지", can("pc1", "srv", 443) and not can("pc1", "srv", 22))
     sh(f"ip netns exec gw {NFT} flush ruleset")
     lab.start_gateway()
@@ -338,10 +349,14 @@ def run(lab):
     check("관제 화면에 게이트웨이 상태 표시", gateway["applied"] and not gateway["error"] and not gateway["skipped"])
 
 
-if __name__ == "__main__":
+def start(run, gateways):
     folder = tempfile.mkdtemp(prefix="pfw-lab-")
     try:
-        ok = main(folder)
+        ok = main(folder, run, gateways)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
     sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    start(run, {"gw": 1})

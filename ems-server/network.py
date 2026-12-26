@@ -96,6 +96,8 @@ class GatewayStatus(BaseModel):
     error: str = Field(default="", max_length=500)
     skipped: List[str] = Field(default=[], max_length=20)
     dropped: int = Field(default=0, ge=0, lt=2 ** 63)
+    # 이중화한 게이트웨이만 보낸다. active가 지금 통신을 맡은 쪽이다.
+    role: Literal["", "active", "standby"] = ""
 
 
 # 최소한의 업무 통신. 서버에서 인터넷으로 나가는 길은 일부러 열지 않는다 (자료 유출과 원격 조종 경로).
@@ -142,7 +144,8 @@ def init_schema(conn: sqlite3.Connection):
         error TEXT,
         skipped TEXT,
         dropped INTEGER,
-        revoked INTEGER NOT NULL DEFAULT 0
+        revoked INTEGER NOT NULL DEFAULT 0,
+        role TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS network_clock (
         id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -151,6 +154,8 @@ def init_schema(conn: sqlite3.Connection):
         grace_from INTEGER NOT NULL
     );
     """)
+    if "role" not in [c[1] for c in conn.execute("PRAGMA table_info(network_gateways)")]:
+        conn.execute("ALTER TABLE network_gateways ADD COLUMN role TEXT NOT NULL DEFAULT ''")
     if fresh:
         conn.executemany("INSERT INTO network_rules (src_zone, dst_zone, proto, port) VALUES (?, ?, ?, ?)", DEFAULT_RULES)
     conn.commit()
@@ -316,9 +321,10 @@ def revoke_gateway(conn: sqlite3.Connection, gateway_id: str) -> bool:
 
 
 def save_gateway_status(conn: sqlite3.Connection, gateway_id: str, status: GatewayStatus, now: int):
-    conn.execute("UPDATE network_gateways SET last_seen = ?, applied = ?, error = ?, skipped = ?, dropped = ? "
+    conn.execute("UPDATE network_gateways SET last_seen = ?, applied = ?, error = ?, skipped = ?, dropped = ?, role = ? "
                  "WHERE gateway_id = ?",
-                 (now, status.applied, status.error, "\n".join(s[:200] for s in status.skipped), status.dropped, gateway_id))
+                 (now, status.applied, status.error, "\n".join(s[:200] for s in status.skipped), status.dropped,
+                  status.role, gateway_id))
     conn.commit()
 
 
@@ -328,7 +334,7 @@ def overview(conn: sqlite3.Connection, now: Optional[int] = None) -> dict:
         "devices": _devices(conn, now),
         "rules": [dict(r) for r in conn.execute("SELECT * FROM network_rules ORDER BY id")],
         "gateways": [dict(r) for r in conn.execute(
-            "SELECT gateway_id, name, last_seen, applied, error, skipped, dropped FROM network_gateways "
+            "SELECT gateway_id, name, last_seen, applied, error, skipped, dropped, role FROM network_gateways "
             "WHERE revoked = 0 ORDER BY rowid")],
         "policy_version": policy(conn, now)["version"],
         "now": now,

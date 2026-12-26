@@ -6,6 +6,7 @@
 - 정책에 있는 장비만 통신할 수 있다. 나머지는 관제 서버에만 연결된다.
 - 관제 서버와 끊기면 마지막 정책을 유지한다. 정책을 받은 적이 없으면 모두 막는다.
 - 관제 서버가 보낸 값은 형식을 다시 검사한 뒤에만 규칙에 넣는다.
+- 2대로 이중화하면 keepalived가 대표 주소를 옮긴다. 이 프로그램은 keepalived 설정을 만들고 자기 상태를 알려 준다.
 """
 
 import argparse
@@ -15,17 +16,22 @@ import json
 import os
 import re
 import signal
+import socket
 import ssl
 import subprocess
 import sys
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 ZONES = ("mgmt", "server", "client", "device")
 TABLE = "pfw"
+HEALTH_COMMAND = "/usr/bin/python3 -I /usr/local/lib/pfw-gateway/pfw_gateway.py healthy"
 MAX_POLICY = 4 << 20
+# 이 시간 동안 동기화하지 못하면, 동기화가 되는 다른 게이트웨이에 자리를 넘긴다.
+HEALTHY_SECONDS = 10
 
 
 class ConfigError(Exception):
@@ -50,6 +56,11 @@ class Config:
                 if name not in ZONES:
                     raise ConfigError(f"모르는 구역입니다: {name}")
                 self.zones[name] = (_interface(zone["interface"]), ipaddress.IPv4Network(zone["network"]))
+            # 2대로 운영할 때만 있다. address와 peer는 관리 구역의 자기 주소와 상대 주소, vips는 함께 쓰는 대표 주소다.
+            ha = data.get("ha")
+            self.address = ha and ipaddress.IPv4Address(ha["address"])
+            self.peer = ha and ipaddress.IPv4Address(ha["peer"])
+            self.vips = {name: ipaddress.IPv4Address(ip) for name, ip in ha["virtual_ips"].items()} if ha else {}
         except (KeyError, TypeError, AttributeError, ValueError) as e:
             raise ConfigError(f"설정이 잘못됐습니다: {e!r}")
         if url.scheme != "https":
@@ -66,6 +77,21 @@ class Config:
             raise ConfigError("관제 서버는 관리 구역(mgmt) 안에 있어야 합니다")
         if any(ip not in self.zones["mgmt"][1] for ip in self.admins):
             raise ConfigError("관리자 PC는 관리 구역(mgmt) 안에 있어야 합니다")
+        if ha is not None:
+            self._check_ha()
+
+    def _check_ha(self):
+        if self.vips.keys() != {"wan", *self.zones}:
+            raise ConfigError("virtual_ips에는 wan과 모든 구역의 대표 주소가 있어야 합니다")
+        if any(ip not in self.zones["mgmt"][1] for ip in (self.address, self.peer)):
+            raise ConfigError("게이트웨이 2대의 주소는 관리 구역(mgmt) 안에 있어야 합니다")
+        if any(self.vips[name] not in network for name, (_, network) in self.zones.items()):
+            raise ConfigError("구역의 대표 주소는 그 구역 안에 있어야 합니다")
+        if any(self.vips["wan"] in network for _, network in self.zones.values()):
+            raise ConfigError("인터넷 쪽 대표 주소는 구역 밖에 있어야 합니다")
+        used = [self.address, self.peer, self.ems_ip, *self.vips.values(), *self.admins]
+        if len(set(used)) != len(used):
+            raise ConfigError("대표 주소, 게이트웨이, 관제 서버, 관리자 PC의 주소는 모두 달라야 합니다")
 
     @classmethod
     def load(cls, path: str) -> "Config":
@@ -91,8 +117,8 @@ def _device(config: Config, item: dict) -> tuple:
     network = config.zones[zone][1]
     if ip not in network or ip in (network.network_address, network.broadcast_address):
         raise ValueError(f"{zone} 구역의 주소가 아님")
-    if ip == config.ems_ip:
-        raise ValueError("관제 서버는 장비로 등록하지 않음")
+    if ip in (config.ems_ip, config.address, config.peer, *config.vips.values()):
+        raise ValueError("관제 서버와 게이트웨이는 장비로 등록하지 않음")
     if not re.fullmatch(r"([0-9a-f]{2}:){5}[0-9a-f]{2}", mac):
         raise ValueError("MAC 형식 오류")
     return zone, ip, mac
@@ -138,6 +164,12 @@ def render(config: Config, policy: dict) -> tuple:
     mgmt = config.zones["mgmt"][0]
     admin = (f'        iifname "{mgmt}" ip saddr {{ {", ".join(map(str, config.admins))} }} tcp dport 22 accept'
              if config.admins else "")
+    vrrp, nat = "", f'oifname "{config.wan}" masquerade'
+    if config.vips:
+        vrrp = f'        iifname "{mgmt}" ip saddr {config.peer} meta l4proto vrrp accept'
+        # 어느 쪽이 맡아도 바깥에서 보는 주소가 같아야 쓰던 인터넷 연결이 이어진다.
+        inside_nets = ", ".join(str(n) for _, n in config.zones.values())
+        nat = f'oifname "{config.wan}" ip saddr {{ {inside_nets} }} snat ip to {config.vips["wan"]}'
     allowed = "\n".join("        " + r for r in rules)
     script = f"""table inet {TABLE}
 delete table inet {TABLE}
@@ -158,6 +190,7 @@ table inet {TABLE} {{
         ct state invalid drop
         ct state established,related accept
 {admin}
+{vrrp}
         iifname {{ {inside} }} icmp type echo-request limit rate 10/second accept
     }}
     chain forward {{
@@ -184,11 +217,63 @@ table inet {TABLE} {{
     }}
     chain postrouting {{
         type nat hook postrouting priority srcnat; policy accept;
-        oifname "{config.wan}" masquerade
+        {nat}
     }}
 }}
 """
     return script, skipped
+
+
+def render_keepalived(config: Config) -> str:
+    """대표 주소를 옮기는 keepalived 설정. 2대가 같은 우선순위에서 시작하고, 문제가 생긴 쪽만 낮아진다.
+
+    우선순위가 같으면 지금 맡은 쪽이 계속 맡으므로, 고장 났던 장비가 돌아와도 다시 바뀌지 않는다.
+    둘 다 같은 문제(예: 인터넷 회선 장애)를 겪을 때도 한쪽은 계속 일한다.
+    """
+    if not config.vips:
+        raise ConfigError("설정에 ha가 없습니다")
+    ports = {"wan": config.wan, **{name: interface for name, (interface, _) in config.zones.items()}}
+    mgmt = ports["mgmt"]
+    tracked = "\n".join(f"        {port} weight -20" for name, port in ports.items() if name != "mgmt")
+    # no_track이 없으면 포트 하나만 빠져도 무조건 물러나서, 양쪽 회선이 함께 끊길 때 아무도 일하지 않는다.
+    vips = "\n".join(f"        {config.vips[name]}/32 dev {port} no_track" for name, port in ports.items())
+    return f"""# pfw-gateway가 만든 파일. 직접 고치지 말고 config.json을 고친 뒤 install.sh를 다시 실행한다.
+global_defs {{
+    router_id pfw
+    script_user root
+    enable_script_security
+    vrrp_garp_master_refresh 30
+}}
+vrrp_script pfw_healthy {{
+    script "{HEALTH_COMMAND}"
+    interval 2
+    timeout 2
+    fall 2
+    rise 2
+    weight -10
+}}
+vrrp_instance pfw {{
+    state BACKUP
+    interface {mgmt}
+    version 3
+    virtual_router_id 77
+    priority 150
+    advert_int 0.5
+    unicast_src_ip {config.address}
+    unicast_peer {{
+        {config.peer}
+    }}
+    track_interface {{
+{tracked}
+    }}
+    track_script {{
+        pfw_healthy
+    }}
+    virtual_ipaddress {{
+{vips}
+    }}
+}}
+"""
 
 
 # ---------------------------------------------------------------- 적용과 동기화
@@ -197,6 +282,7 @@ class Gateway:
     def __init__(self, config: Config, state_dir: str, nft: str = "nft"):
         self.config, self.nft = config, nft
         self.cache = os.path.join(state_dir, "policy.json")
+        self.health = os.path.join(state_dir, "healthy")
         self.applied, self.error, self.skipped = "", "", []
 
     def _nft(self, *args, script=None) -> str:
@@ -214,6 +300,8 @@ class Gateway:
     def boot(self):
         """켜질 때: 저장한 정책, 없으면 모두 차단. 규칙이 들어간 뒤에만 패킷 전달을 켠다."""
         policy = {"version": "", "devices": [], "rules": []}
+        if os.path.exists(self.health):
+            os.remove(self.health)
         try:
             with open(self.cache, encoding="utf-8") as f:
                 policy = check_policy(json.load(f))
@@ -237,6 +325,28 @@ class Gateway:
         except (RuntimeError, ValueError, KeyError, StopIteration, OSError, subprocess.SubprocessError):
             return None
 
+    def role(self) -> str:
+        """대표 주소를 가진 쪽이 active. 이중화하지 않으면 빈 값."""
+        if not self.config.vips:
+            return ""
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            try:
+                s.bind((str(self.config.vips["mgmt"]), 0))   # 자기 주소가 아니면 실패한다
+                return "active"
+            except OSError:
+                return "standby"
+
+    def mark_healthy(self):
+        self._write(self.health, str(time.monotonic()))
+
+    def healthy(self) -> bool:
+        """최근에 관제 서버의 최신 정책을 적용했는지. keepalived가 2초마다 묻는다."""
+        try:
+            with open(self.health, encoding="utf-8") as f:
+                return 0 <= time.monotonic() - float(f.read()) <= HEALTHY_SECONDS
+        except (OSError, ValueError):
+            return False
+
     def sync(self):
         policy = self._fetch()
         if policy["version"] == self.applied:
@@ -252,7 +362,7 @@ class Gateway:
 
     def _fetch(self) -> dict:
         body = json.dumps({"applied": self.applied, "error": self.error[:500], "skipped": [s[:200] for s in self.skipped[:20]],
-                           "dropped": self.dropped() or 0}).encode()
+                           "dropped": self.dropped() or 0, "role": self.role()}).encode()
         request = urllib.request.Request(
             self.config.ems_url + "/api/v1/gateway/sync", data=body, method="POST",
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.config.token}"})
@@ -267,12 +377,17 @@ class Gateway:
         return check_policy(json.loads(data))
 
     def _save(self, policy: dict):
-        tmp = self.cache + ".tmp"
+        self._write(self.cache, json.dumps(policy), durable=True)
+
+    @staticmethod
+    def _write(path: str, text: str, durable=False):
+        tmp = path + ".tmp"
         with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-            json.dump(policy, f)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp, self.cache)
+            f.write(text)
+            if durable:
+                f.flush()
+                os.fsync(f.fileno())
+        os.replace(tmp, path)
 
     def run(self, interval: float, stop: threading.Event):
         self.boot()
@@ -283,6 +398,8 @@ class Gateway:
                     log("방화벽 규칙이 사라져 다시 적용합니다")
                     self.boot()
                 self.sync()
+                if not self.error:
+                    self.mark_healthy()
                 if online is not True:
                     log("관제 서버에 연결했습니다")
                 online = True
@@ -316,13 +433,18 @@ def main():
     parser.add_argument("--state-dir", default="/var/lib/pfw-gateway")
     parser.add_argument("--interval", type=float, default=2)
     parser.add_argument("--nft", default="nft")
-    parser.add_argument("command", choices=("check", "boot", "run"),
-                        help="check: 설정만 확인, boot: 저장한 정책 적용, run: 계속 동기화")
+    parser.add_argument("command", choices=("check", "boot", "run", "keepalived", "healthy"),
+                        help="check: 설정만 확인, boot: 저장한 정책 적용, run: 계속 동기화, "
+                             "keepalived: 이중화 설정 출력, healthy: 정책이 최신이면 종료 코드 0")
     args = parser.parse_args()
     try:
         gateway = Gateway(Config.load(args.config), args.state_dir, args.nft)
         if args.command == "check":
             print(render(gateway.config, {})[0])
+        elif args.command == "keepalived":
+            print(render_keepalived(gateway.config), end="")
+        elif args.command == "healthy":
+            sys.exit(0 if gateway.healthy() else 1)
         elif args.command == "boot":
             gateway.boot()
         else:

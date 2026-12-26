@@ -55,7 +55,7 @@ pre-fw-ips/
 │   │   └── common_maps.h                       # 커널-유저 공간 공유 구조체
 │   └── xdp_pre_filter.bpf.c                    # XDP 초고속 차단 및 AF_XDP 리다이렉트
 ├── endpoint-agent/                             # 서버와 PC용 백신 에이전트 (Rust, 개발판)
-├── gateway/                                    # 보안 게이트웨이: 구역 분리와 단말 격리 (Linux nftables)
+├── gateway/                                    # 보안 게이트웨이: 구역 분리와 단말 격리, 2대 이중화 (Linux nftables)
 ├── installer/                                  # 백신 설치 프로그램 (Windows, Linux)
 └── ips-core/                                   # [Tier 2] User-space DPI 인라인 엔진 (Rust)
     ├── Cargo.toml

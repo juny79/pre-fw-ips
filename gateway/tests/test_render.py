@@ -7,7 +7,7 @@ import sys
 import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pfw_gateway import Config, ConfigError, check_policy, render  # noqa: E402
+from pfw_gateway import Config, ConfigError, Gateway, check_policy, render, render_keepalived  # noqa: E402
 
 CONFIG = {
     "ems_url": "https://10.77.10.5:8090", "ca_file": "/etc/ca.pem", "token": "t" * 43, "wan_interface": "wan0",
@@ -17,6 +17,8 @@ CONFIG = {
               "client": {"interface": "eth0.30", "network": "10.77.30.0/24"}},
 }
 PC = {"zone": "client", "ip": "10.77.30.11", "mac": "02:00:00:00:30:11"}
+HA = {"address": "10.77.10.2", "peer": "10.77.10.3",
+      "virtual_ips": {"wan": "203.0.113.1", "mgmt": "10.77.10.1", "server": "10.77.20.1", "client": "10.77.30.1"}}
 RULE = {"src_zone": "client", "src_ip": None, "dst_zone": "server", "dst_ip": None, "proto": "tcp", "port": 443}
 
 
@@ -76,3 +78,52 @@ def test_bad_config_is_refused(bad):
 def test_bad_policy_shape(bad):
     with pytest.raises(ValueError):
         check_policy(bad)
+
+
+def test_pair_rules():
+    script, _ = render(Config(changed(CONFIG, ha=HA)), {})
+    assert 'iifname "mgmt0" ip saddr 10.77.10.3 meta l4proto vrrp accept' in script
+    assert "snat ip to 203.0.113.1" in script and "masquerade" not in script
+    single, _ = render(Config(CONFIG), {})
+    assert "vrrp" not in single and "masquerade" in single
+
+
+@pytest.mark.parametrize("ip", ["10.77.10.1", "10.77.10.2", "10.77.10.3"])
+def test_gateway_address_is_not_a_device(ip):
+    _, skipped = render(Config(changed(CONFIG, ha=HA)), {"devices": [changed(PC, zone="mgmt", ip=ip)], "rules": []})
+    assert len(skipped) == 1
+
+
+def test_pair_differs_only_in_addresses():
+    """우선순위가 같아야 고장 났던 장비가 돌아올 때 자리가 다시 바뀌지 않는다."""
+    one, two = (render_keepalived(Config(changed(CONFIG, ha=changed(HA, address=a, peer=b)))).splitlines()
+                for a, b in (("10.77.10.2", "10.77.10.3"), ("10.77.10.3", "10.77.10.2")))
+    assert [a.strip() for a, b in zip(one, two, strict=True) if a != b] == ["unicast_src_ip 10.77.10.2", "10.77.10.3"]
+
+
+@pytest.mark.parametrize("ha", [{}, [], "x", *(changed(HA, **bad) for bad in (
+    {"address": "10.77.30.2"}, {"peer": "10.77.10.2"}, {"peer": "10.77.10.5"}, {"address": "x\n}"},
+    {"virtual_ips": {"mgmt": "10.77.10.1"}}, {"virtual_ips": {**HA["virtual_ips"], "server": "10.77.30.9"}},
+    {"virtual_ips": {**HA["virtual_ips"], "wan": "10.77.20.9"}}, {"virtual_ips": {**HA["virtual_ips"], "mgmt": "10.77.10.10"}},
+))])
+def test_bad_pair_config_is_refused(ha):
+    with pytest.raises(ConfigError):
+        Config(changed(CONFIG, ha=ha))
+
+
+def test_single_gateway_has_no_keepalived_config():
+    with pytest.raises(ConfigError):
+        render_keepalived(Config(CONFIG))
+
+
+def test_health_expires(tmp_path, monkeypatch):
+    gateway = Gateway(Config(CONFIG), str(tmp_path))
+    assert not gateway.healthy()
+    now = [1000.0]
+    monkeypatch.setattr("pfw_gateway.time.monotonic", lambda: now[0])
+    gateway.mark_healthy()
+    assert gateway.healthy()
+    now[0] += 11
+    assert not gateway.healthy()
+    now[0] = 5.0   # 재부팅하면 시계가 처음부터 다시 간다
+    assert not gateway.healthy()

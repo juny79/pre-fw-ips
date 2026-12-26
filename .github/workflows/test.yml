@@ -28,15 +28,31 @@ jobs:
 
   # 가상 장비 여러 대로 실제 차단과 격리를 시험한다.
   network-lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: [lab_test, ha_lab_test]   # 게이트웨이 1대, 2대 이중화
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sudo apt-get update && sudo apt-get install -y nftables
+      - run: sudo apt-get update && sudo apt-get install -y nftables keepalived
       - run: python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -r ems-server/requirements.txt
-      - run: sudo unshare -nm /tmp/venv/bin/python gateway/tests/lab_test.py
+      - run: sudo unshare -nm /tmp/venv/bin/python gateway/tests/${{ matrix.lab }}.py
+
+  # 게이트웨이를 실제 서비스로 설치한다. 규칙이 충돌하는 Docker는 먼저 끈다.
+  gateway-installer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y nftables keepalived
+      - run: sudo systemctl stop docker.socket docker.service
+      - run: sudo bash gateway/tests/install_test.sh
 
   rust:
     strategy:
