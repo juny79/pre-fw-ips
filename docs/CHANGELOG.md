@@ -49,6 +49,7 @@
 * **`docs/v2.0.0/08_Integrated_Security_Development_Plan.md` (`IPS-DOC-2026-V2.0-08`)** — 실제 침해사고 원인에서 출발한 종합 대응 솔루션 개발계획서 추가
 * **`docs/v2.0.0/09_Endpoint_Antivirus_Feature_Specification.md` (`IPS-DOC-2026-V2.0-09`)** — 공격 유형별 방어 기능 상세도와 백신 개발 명세 추가
 * **`docs/v2.0.0/10_Security_Network_Design_and_Build.md` (`IPS-DOC-2026-V2.0-10`)** — 보안망의 물리, 논리 설계와 설치 설명서 추가
+* **`docs/v2.0.0/11_Progress_Report.md` (`IPS-DOC-2026-V2.0-11`)** — 진행 과정, 구성 관계도, 시험 결과, 방어 현황을 정리한 진행 보고서(문서 버전 `v1.0`)와 그림 4개 추가
 
 ### 🔄 계획 변경 (Changed)
 * **개발 순서 변경 (2026-12-25)** — 로그와 자산 관리(`v2.1.0`)를 먼저 개발하고, 실제 패킷 처리 엔진은 3단계(`v2.3.0`)로 이동

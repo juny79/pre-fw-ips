@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="진행 과정: 11월 29일 기준 버전에서 시작해 12월 25일 보안 수정과 자동 시험, 26일 백신과 보안망, 27일 이중화, 28일 2단계 인증을 올렸다" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker></defs>
+<rect x=".5" y=".5" width="959" height="299" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<path d="M40 62H930" fill="none" stroke="#475467" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="112" cy="62" r="8" fill="#8c959f" stroke="#fff" stroke-width="2"/>
+<text x="112" y="40" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">11-29</text>
+<rect x="24" y="92" width="176" height="176" rx="8" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="38" y="120" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">시작점</text>
+<text x="38" y="148" font-size="12.5" text-anchor="start" fill="#57606a">v2.0.0 문서</text>
+<text x="38" y="170" font-size="12.5" text-anchor="start" fill="#57606a">관제 화면 시연판</text>
+<text x="38" y="192" font-size="12.5" text-anchor="start" fill="#57606a">로그인 없음</text>
+<text x="38" y="250" font-size="12" text-anchor="start" fill="#57606a">8036c5d</text>
+<circle cx="296" cy="62" r="8" fill="#1f6feb" stroke="#fff" stroke-width="2"/>
+<text x="296" y="40" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">12-25</text>
+<rect x="208" y="92" width="176" height="176" rx="8" fill="#eef5ff" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="222" y="120" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">보안 바로잡기</text>
+<text x="222" y="148" font-size="12.5" text-anchor="start" fill="#57606a">로그인, CORS 차단</text>
+<text x="222" y="170" font-size="12.5" text-anchor="start" fill="#57606a">감사 로그 서명 키 분리</text>
+<text x="222" y="192" font-size="12.5" text-anchor="start" fill="#57606a">자동 시험, 보고서 07·08</text>
+<text x="222" y="250" font-size="12" text-anchor="start" fill="#57606a">커밋 4개</text>
+<circle cx="480" cy="62" r="8" fill="#1f6feb" stroke="#fff" stroke-width="2"/>
+<text x="480" y="40" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">12-26</text>
+<rect x="392" y="92" width="176" height="176" rx="8" fill="#eef5ff" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="406" y="120" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">백신과 보안망</text>
+<text x="406" y="148" font-size="12.5" text-anchor="start" fill="#57606a">백신 0.1.0, 설치 프로그램</text>
+<text x="406" y="170" font-size="12.5" text-anchor="start" fill="#57606a">구역 분리, 자동 격리</text>
+<text x="406" y="192" font-size="12.5" text-anchor="start" fill="#57606a">보고서 09·10</text>
+<text x="406" y="250" font-size="12" text-anchor="start" fill="#57606a">56b1eca</text>
+<circle cx="664" cy="62" r="8" fill="#1f6feb" stroke="#fff" stroke-width="2"/>
+<text x="664" y="40" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">12-27</text>
+<rect x="576" y="92" width="176" height="176" rx="8" fill="#eef5ff" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="590" y="120" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">이중화</text>
+<text x="590" y="148" font-size="12.5" text-anchor="start" fill="#57606a">게이트웨이 2대 전환</text>
+<text x="590" y="170" font-size="12.5" text-anchor="start" fill="#57606a">실제 설치 시험 통과</text>
+<text x="590" y="250" font-size="12" text-anchor="start" fill="#57606a">0505d1c, e013c23</text>
+<circle cx="848" cy="62" r="8" fill="#1f6feb" stroke="#fff" stroke-width="2"/>
+<text x="848" y="40" font-size="14" text-anchor="middle" fill="#1f2937" font-weight="700">12-28</text>
+<rect x="760" y="92" width="176" height="176" rx="8" fill="#eef5ff" stroke="#1f6feb" stroke-width="1.5"/>
+<text x="774" y="120" font-size="15" text-anchor="start" fill="#1f2937" font-weight="700">2단계 인증</text>
+<text x="774" y="148" font-size="12.5" text-anchor="start" fill="#57606a">인증 앱 코드 필수</text>
+<text x="774" y="170" font-size="12.5" text-anchor="start" fill="#57606a">관제 서버 시험 95개</text>
+<text x="774" y="250" font-size="12" text-anchor="start" fill="#57606a">605b495</text>
+</svg>

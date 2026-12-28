@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-label="자동 시험 항목 수: 관제 서버 95개, 게이트웨이 설정 62개, 백신 35개, 가상 망, 1대 32개, 가상 망, 2대 21개" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker></defs>
+<rect x=".5" y=".5" width="959" height="329" rx="10" fill="#ffffff" stroke="#d0d7de"/>
+<text x="250" y="41" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">관제 서버</text>
+<text x="250" y="60" font-size="12" text-anchor="end" fill="#57606a">로그인, 감사 로그, 보안망</text>
+<path d="M270 26h594.5a4 4 0 0 1 4 4v24a4 4 0 0 1 -4 4h-594.5z" fill="#1f6feb"/>
+<text x="878.5" y="47" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">95개</text>
+<text x="250" y="99" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">게이트웨이 설정</text>
+<text x="250" y="118" font-size="12" text-anchor="end" fill="#57606a">방화벽 규칙과 이중화 설정</text>
+<path d="M270 84h386.6a4 4 0 0 1 4 4v24a4 4 0 0 1 -4 4h-386.6z" fill="#1f6feb"/>
+<text x="670.5999999999999" y="105" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">62개</text>
+<text x="250" y="157" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">백신</text>
+<text x="250" y="176" font-size="12" text-anchor="end" fill="#57606a">탐지, 격리, 실시간 감시</text>
+<path d="M270 142h216.5a4 4 0 0 1 4 4v24a4 4 0 0 1 -4 4h-216.5z" fill="#1f6feb"/>
+<text x="500.5" y="163" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">35개</text>
+<text x="250" y="215" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">가상 망, 1대</text>
+<text x="250" y="234" font-size="12" text-anchor="end" fill="#57606a">실제 차단과 자동 격리</text>
+<path d="M270 200h197.6a4 4 0 0 1 4 4v24a4 4 0 0 1 -4 4h-197.6z" fill="#1f6feb"/>
+<text x="481.6" y="221" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">32개</text>
+<text x="250" y="273" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">가상 망, 2대</text>
+<text x="250" y="292" font-size="12" text-anchor="end" fill="#57606a">고장 전환</text>
+<path d="M270 258h128.3a4 4 0 0 1 4 4v24a4 4 0 0 1 -4 4h-128.3z" fill="#1f6feb"/>
+<text x="412.29999999999995" y="279" font-size="14" text-anchor="start" fill="#1f2937" font-weight="700">21개</text>
+<line x1="270" y1="18" x2="270" y2="298" stroke="#8c959f"/>
+</svg>
