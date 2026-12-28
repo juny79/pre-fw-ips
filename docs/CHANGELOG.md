@@ -27,6 +27,11 @@
   * 모든 출처를 허용하던 CORS 설정 제거, 다른 출처의 변경 요청과 알 수 없는 Host 거부
   * 로그인 5회 실패 시 60초 잠금, 로그인/로그아웃/실패를 감사 로그에 기록, 감사 로그에 실제 접속 IP 저장
   * **사용 방법 변경:** 처음 실행하기 전에 `python ems-server/app.py set-password`로 관리자 비밀번호를 만들어야 함. API를 직접 호출하던 스크립트도 로그인 필요
+* **`ems-server/auth.py` — 관리자 2단계 인증 추가**
+  * 비밀번호와 인증 앱의 6자리 코드(TOTP)가 모두 맞아야 로그인. 한 번 쓴 코드는 다시 쓸 수 없고, 코드를 5번 틀리면 그 계정을 15분 잠금
+  * 비밀번호는 맞고 코드만 틀린 시도를 감사 로그에 `LOGIN_OTP_FAILED`로 따로 기록 (비밀번호 유출 신호)
+  * 코드를 만드는 비밀은 DB에 저장하지 않음. DB만 유출되면 코드를 만들 수 없음
+  * **사용 방법 변경:** 기존 관리자는 `pip install -r ems-server/requirements.txt`와 `python ems-server/app.py set-otp`를 실행해 등록해야 로그인할 수 있음
 * **`ems-server/tests/test_auth.py`** — 로그인과 요청 출처 검사 자동 테스트 추가
 * **`ems-server/audit.py` — 감사 로그 서명 키 분리와 위변조 검사**
   * 소스 코드에 있던 서명 키를 제거하고, 설치할 때마다 새 키를 만들어 사용자 폴더의 `.pre-fw-ips`에 저장 (`EMS_DATA_DIR`로 변경 가능)

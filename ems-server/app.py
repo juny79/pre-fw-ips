@@ -13,6 +13,7 @@ import json
 import math
 import os
 import random
+import secrets
 import sqlite3
 import sys
 import time
@@ -37,6 +38,9 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "control_plane.db")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 NO_ADMIN_MESSAGE = "관리자 계정이 없습니다. 서버 PC에서 'python ems-server/app.py set-password'를 실행해 만드세요."
+
+LOGIN_FAILED_MESSAGE = "아이디, 비밀번호 또는 인증 코드가 맞지 않습니다. 이미 쓴 코드라면 다음 코드를 기다리세요."
+NO_OTP_MESSAGE = "2단계 인증을 등록하지 않은 계정입니다. 서버 PC에서 'python ems-server/app.py set-otp'를 실행해 등록하세요."
 
 app = FastAPI(
     title="Pre-Firewall S/W IDS/IPS Control Plane & SOC EMS API",
@@ -584,6 +588,7 @@ class XdpBlockReq(BaseModel):
 class LoginReq(BaseModel):
     username: str = Field(max_length=64)
     password: str = Field(max_length=256)
+    otp: str = Field(default="", pattern=r"^([0-9]{6})?$")
 
 
 @app.on_event("startup")
@@ -621,14 +626,26 @@ def api_login(req: LoginReq, request: Request):
         if password_hash is None:
             # 입력한 아이디는 남기지 않는다. 감사 로그 화면이 값을 HTML로 그대로 표시하기 때문이다.
             append_audit_log(conn, "ANONYMOUS", "LOGIN_FAILED", "EMS Console", "{}", request.client.host, "FAILURE")
-            raise HTTPException(status_code=401, detail="아이디 또는 비밀번호가 맞지 않습니다.")
-        auth.reset_attempts()
+            raise HTTPException(status_code=401, detail=LOGIN_FAILED_MESSAGE)
+        nonce = auth.otp_nonce(conn, req.username)
+        if nonce is None:
+            append_audit_log(conn, "ANONYMOUS", "LOGIN_OTP_MISSING", "EMS Console", "{}", request.client.host, "FAILURE")
+            raise HTTPException(status_code=403, detail=NO_OTP_MESSAGE)
+        wait = auth.begin_otp_attempt(req.username)
+        if wait:
+            raise HTTPException(status_code=429, detail=f"인증 코드를 너무 많이 틀렸습니다. {math.ceil(wait / 60)}분 뒤에 다시 시도하세요.",
+                                headers={"Retry-After": str(wait)})
+        if not auth.use_otp(conn, req.username, nonce, req.otp):
+            # 비밀번호는 맞았다는 뜻이므로, 관리자 본인이 아니라면 비밀번호가 유출된 것이다. 화면에는 구분해 알리지 않는다.
+            append_audit_log(conn, "ANONYMOUS", "LOGIN_OTP_FAILED", "EMS Console", "{}", request.client.host, "FAILURE")
+            raise HTTPException(status_code=401, detail=LOGIN_FAILED_MESSAGE)
+        auth.reset_attempts(req.username)
         append_audit_log(conn, "SYS_ADMIN", "LOGIN", "EMS Console", "{}", request.client.host)
     finally:
         conn.close()
 
     response = JSONResponse({"status": "SUCCESS"})
-    response.set_cookie(auth.SESSION_COOKIE, auth.create_session(req.username, password_hash),
+    response.set_cookie(auth.SESSION_COOKIE, auth.create_session(req.username, password_hash, nonce),
                         max_age=auth.SESSION_TTL_SECONDS, httponly=True, samesite="strict",
                         secure=request.url.scheme == "https")
     return response
@@ -1016,9 +1033,44 @@ def set_password_command(username: str):
         auth.set_password(conn, username, password, datetime.now(KST).isoformat())
     except ValueError as e:
         sys.exit(str(e))
+    else:
+        print("비밀번호를 저장했습니다.")
+        if auth.otp_nonce(conn, username) is None:
+            set_otp(conn, username)
     finally:
         conn.close()
-    print("저장했습니다.")
+
+
+def set_otp_command(username: str):
+    """휴대폰을 바꾸거나 잃어버렸을 때 2단계 인증을 다시 등록한다."""
+    init_db()
+    conn = get_db()
+    try:
+        if not conn.execute("SELECT 1 FROM admin_users WHERE username = ?", (username,)).fetchone():
+            sys.exit(f"관리자 '{username}'이(가) 없습니다. 먼저 set-password로 만드세요.")
+        set_otp(conn, username)
+    finally:
+        conn.close()
+
+
+def set_otp(conn: sqlite3.Connection, username: str):
+    import segno
+    nonce = secrets.token_hex(16)
+    secret = auth.otp_secret(username, nonce)
+    print("\n2단계 인증을 등록합니다. 휴대폰의 인증 앱(Google Authenticator, Microsoft Authenticator 등)으로 QR 코드를 찍으세요.\n")
+    try:
+        segno.make(auth.otp_uri(username, secret), error="l").terminal(compact=True)
+    except UnicodeEncodeError:
+        print("(이 창에서는 QR 코드를 그릴 수 없습니다. 아래 키를 직접 입력하세요.)")
+    print(f"\nQR 코드를 찍을 수 없으면 앱에 이 키를 입력하세요: {auth.otp_key_text(secret)}")
+    print("QR 코드와 키는 비밀번호와 같습니다. 등록한 뒤 이 창을 닫으세요.\n")
+    for _ in range(3):
+        if auth.enroll_otp(conn, username, nonce, input("앱에 표시된 6자리 코드: ").replace(" ", "")):
+            append_audit_log(conn, "SYS_ADMIN", "OTP_ENROLLED", "EMS Console", "{}")
+            print("등록했습니다. 이제 로그인할 때마다 앱의 코드를 입력하세요.")
+            return
+        print("코드가 맞지 않습니다. 계속 틀리면 서버 PC와 휴대폰의 시각이 맞는지 확인하세요.")
+    sys.exit("2단계 인증을 등록하지 못했습니다. 'python ems-server/app.py set-otp'로 다시 시도하세요. 이전 등록이 있으면 그대로 유지됩니다.")
 
 
 def audit_command(accept: bool):
@@ -1050,6 +1102,9 @@ if __name__ == "__main__":
         audit_command(accept=sys.argv[1] == "accept-audit")
     if sys.argv[1:2] == ["set-password"]:
         set_password_command(sys.argv[2] if len(sys.argv) > 2 else "admin")
+        sys.exit()
+    if sys.argv[1:2] == ["set-otp"]:
+        set_otp_command(sys.argv[2] if len(sys.argv) > 2 else "admin")
         sys.exit()
     import uvicorn
     uvicorn.run(app, **server_options())

@@ -19,7 +19,25 @@ PASSWORD = secrets.token_urlsafe(16)
 def save_password(password):
     conn = ems.get_db()
     auth.set_password(conn, "admin", password, "2026-01-01T00:00:00+09:00")
+    if auth.otp_nonce(conn, "admin") is None:
+        enroll(conn, "first")
     conn.close()
+
+
+def enroll(conn, nonce):
+    assert auth.enroll_otp(conn, "admin", nonce, auth.otp_code(auth.otp_secret("admin", nonce), auth.otp_step()))
+
+
+def otp(offset=0, nonce="first"):
+    return auth.otp_code(auth.otp_secret("admin", nonce), auth.otp_step() + offset)
+
+
+@pytest.fixture(autouse=True)
+def clock(monkeypatch):
+    """코드가 시험 도중에 바뀌지 않게 시각을 고정한다. clock["now"]를 바꾸면 시간이 흐른다."""
+    now = {"now": 1_800_000_000}
+    monkeypatch.setattr(auth, "otp_step", lambda: now["now"] // auth.OTP_STEP_SECONDS)
+    return now
 
 
 @pytest.fixture
@@ -27,7 +45,7 @@ def anon(monkeypatch):
     """임시 DB를 쓰는, 로그인하지 않은 클라이언트."""
     monkeypatch.setitem(ems.RUNTIME_STATE, "ips_enabled", True)
     auth._sessions.clear()
-    auth.reset_attempts()
+    auth._attempts.clear()
     with TestClient(ems.app, base_url=BASE) as client:
         yield client
 
@@ -39,8 +57,15 @@ def admin(anon):
     return anon
 
 
-def login(client, password=PASSWORD, username="admin", **kw):
-    return client.post(LOGIN, json={"username": username, "password": password}, **kw)
+def login(client, password=PASSWORD, username="admin", code=None, **kw):
+    return client.post(LOGIN, json={"username": username, "password": password, "otp": otp() if code is None else code}, **kw)
+
+
+def audit_actions():
+    conn = ems.get_db()
+    rows = conn.execute("SELECT action_type FROM audit_trails ORDER BY audit_id").fetchall()
+    conn.close()
+    return [r[0] for r in rows]
 
 
 def test_every_route_requires_login(anon):
@@ -162,3 +187,137 @@ def test_audit_verify_endpoint_reports_tampering(admin):
     conn.commit()
     conn.close()
     assert admin.get(url).json()["ok"] is False
+
+
+# ---------------------------------------------------------------------
+# 2단계 인증
+# ---------------------------------------------------------------------
+def test_totp_matches_rfc6238_vectors():
+    secret = b"12345678901234567890"
+    for seconds, code in [(59, "287082"), (1111111109, "081804"), (1234567890, "005924"), (20000000000, "353130")]:
+        assert auth.otp_code(secret, seconds // 30) == code
+
+
+def test_password_alone_is_not_enough(anon):
+    save_password(PASSWORD)
+    without_code, wrong_code = login(anon, code=""), login(anon, code=otp(5))
+    assert without_code.status_code == wrong_code.status_code == 401
+    assert without_code.json() == wrong_code.json() == login(anon, "wrong-password").json()   # 비밀번호가 맞았는지 알려 주지 않는다
+    assert anon.get(TELEMETRY).status_code == 401
+    assert audit_actions()[-3:] == ["LOGIN_OTP_FAILED", "LOGIN_OTP_FAILED", "LOGIN_FAILED"]
+
+
+def test_account_without_otp_cannot_log_in(anon):
+    conn = ems.get_db()
+    auth.set_password(conn, "admin", PASSWORD, "2026-01-01T00:00:00+09:00")
+    conn.close()
+    res = login(anon)
+    assert res.status_code == 403 and "set-otp" in res.json()["detail"]
+    assert login(anon, "wrong-password").status_code == 401   # 비밀번호를 모르면 등록 여부도 알 수 없다
+
+
+@pytest.mark.parametrize("offset, status", [(-2, 401), (-1, 200), (0, 200), (1, 200), (2, 401)])
+def test_only_nearby_codes_are_accepted(anon, offset, status):
+    save_password(PASSWORD)
+    assert login(anon, code=otp(offset)).status_code == status
+
+
+def test_code_works_once(anon, clock):
+    save_password(PASSWORD)
+    code = otp()
+    assert login(anon, code=code).status_code == 200
+    assert login(anon, code=code).status_code == 401
+    assert login(anon, code=otp(-1)).status_code == 401
+    clock["now"] += auth.OTP_STEP_SECONDS
+    assert login(anon).status_code == 200
+
+
+def test_malformed_codes_are_rejected(anon):
+    save_password(PASSWORD)
+    for code in ["12345", "1234567", "abcdef", "１２３４５６"]:
+        assert login(anon, code=code).status_code == 422
+
+
+def test_code_guessing_is_locked_longer(anon, monkeypatch):
+    save_password(PASSWORD)
+    for _ in range(auth.MAX_FAILURES):
+        assert login(anon, code=otp(5)).status_code == 401
+    now = auth.time.monotonic()
+    monkeypatch.setattr(auth.time, "monotonic", lambda: now + auth.LOCKOUT_SECONDS + 1)
+    locked = login(anon)
+    assert locked.status_code == 429 and int(locked.headers["retry-after"]) > 600
+    monkeypatch.setattr(auth.time, "monotonic", lambda: now + auth.OTP_LOCKOUT_SECONDS + 1)
+    assert login(anon).status_code == 200
+
+
+def test_new_enrollment_ends_sessions_and_old_codes(admin, clock):
+    conn = ems.get_db()
+    enroll(conn, "second")
+    conn.close()
+    assert admin.get(TELEMETRY).status_code == 401
+    clock["now"] += auth.OTP_STEP_SECONDS
+    assert login(admin).status_code == 401
+    assert login(admin, code=otp(nonce="second")).status_code == 200
+
+
+def test_database_does_not_reveal_the_secret(admin, monkeypatch, tmp_path):
+    conn = ems.get_db()
+    dump = "\n".join(conn.iterdump())
+    conn.close()
+    secret = auth.otp_secret("admin", "first")
+    assert secret.hex() not in dump and auth.otp_key_text(secret) not in dump
+    # 다른 키를 가진 서버에서는 같은 DB로도 다른 비밀이 나온다.
+    (tmp_path / "other").mkdir()
+    (tmp_path / "other" / "audit.key").write_text("ab" * 32)
+    monkeypatch.setenv("EMS_DATA_DIR", str(tmp_path / "other"))
+    assert auth.otp_secret("admin", "first") != secret
+
+
+def test_old_database_is_upgraded():
+    conn = ems.get_db()
+    conn.execute("CREATE TABLE admin_users (username TEXT PRIMARY KEY, password_hash TEXT NOT NULL, updated_at TEXT NOT NULL)")
+    conn.execute("INSERT INTO admin_users VALUES ('admin', 'a$b', 'x')")
+    auth.init_schema(conn)
+    auth.init_schema(conn)
+    assert auth.has_admin(conn) and auth.otp_nonce(conn, "admin") is None
+    conn.close()
+
+
+def answer(monkeypatch, codes):
+    """명령줄에서 비밀번호와 코드를 입력하는 것을 흉내 낸다. 코드는 화면에 나온 키로 만든다."""
+    import base64
+    import getpass
+    shown = []
+    monkeypatch.setattr("builtins.print", lambda *a, **k: shown.append(" ".join(map(str, a))))
+    monkeypatch.setattr(getpass, "getpass", lambda prompt: PASSWORD)
+    replies = iter(codes)
+
+    def reply(prompt):
+        key = next(line for line in shown if "이 키를 입력하세요" in line).split()[-1]
+        return next(replies) or auth.otp_code(base64.b32decode(key), auth.otp_step())
+    monkeypatch.setattr("builtins.input", reply)
+
+
+def test_set_password_command_enrolls_otp(monkeypatch):
+    answer(monkeypatch, ["000000", None])
+    ems.set_password_command("admin")
+    conn = ems.get_db()
+    first = auth.otp_nonce(conn, "admin")
+    assert first and audit_actions()[-1] == "OTP_ENROLLED"
+    ems.set_password_command("admin")   # 비밀번호만 바꿀 때는 다시 묻지 않는다
+    assert auth.otp_nonce(conn, "admin") == first
+    conn.close()
+
+
+def test_failed_enrollment_keeps_the_old_one(monkeypatch):
+    save = ems.get_db()
+    ems.init_db()
+    auth.set_password(save, "admin", PASSWORD, "x")
+    enroll(save, "first")
+    answer(monkeypatch, ["000000", "x", "１"])
+    with pytest.raises(SystemExit):
+        ems.set_otp_command("admin")
+    assert auth.otp_nonce(save, "admin") == "first"
+    save.close()
+    with pytest.raises(SystemExit):
+        ems.set_otp_command("nobody")

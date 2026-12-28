@@ -22,6 +22,9 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "ems-server"))
+import auth  # noqa: E402
+
 NFT = os.environ.get("PFW_NFT", "nft")
 EMS = "10.77.10.5"
 STALE = 8
@@ -134,6 +137,7 @@ class Lab:
     def __init__(self, work):
         self.work = work
         self.cookie = None
+        self.otp_step = 0
         self.processes = {}
         self.beating = {}
         sh(f"openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 -subj /CN=lab "
@@ -155,7 +159,12 @@ class Lab:
                 "import app, auth, network, uvicorn\n"
                 f"app.DB_PATH = {self.work + '/ems.db'!r}; network.STALE_SECONDS = {STALE}; network.GAP_SECONDS = 4\n"
                 "app.init_db(); c = app.get_db()\n"
-                "auth.has_admin(c) or auth.set_password(c, 'admin', 'lab-only-password-1', 'x'); c.close()\n"
+                "if not auth.has_admin(c):\n"
+                "    auth.set_password(c, 'admin', 'lab-only-password-1', 'x')\n"
+                "    secret = auth.otp_secret('admin', 'lab')\n"
+                "    assert auth.enroll_otp(c, 'admin', 'lab', auth.otp_code(secret, auth.otp_step()))\n"
+                f"    open({self.work + '/otp'!r}, 'w').write(secret.hex())\n"
+                "c.close()\n"
                 "uvicorn.run(app.app, **app.server_options())")
         self.start("ems", "ems", sys.executable, "-c", code, EMS_HOST=EMS, EMS_ALLOWED_HOSTS=EMS, EMS_DATA_DIR=self.work + "/keys",
                    EMS_TLS_CERT=self.work + "/cert.pem", EMS_TLS_KEY=self.work + "/key.pem")
@@ -203,7 +212,12 @@ class Lab:
         return inside(ns, send)
 
     def login(self):
-        self.call("ems", "POST", "auth/login", {"username": "admin", "password": "lab-only-password-1"})
+        with open(self.work + "/otp") as f:
+            secret = bytes.fromhex(f.read())
+        # 한 번 쓴 코드는 다시 쓸 수 없으므로 30초 안에 다시 로그인하면 다음 코드를 쓴다.
+        self.otp_step = max(auth.otp_step(), self.otp_step + 1)
+        self.call("ems", "POST", "auth/login", {"username": "admin", "password": "lab-only-password-1",
+                                                "otp": auth.otp_code(secret, self.otp_step)})
 
     def device(self, ns, zone):
         agent = self.call("ems", "POST", "endpoints", {"name": ns})

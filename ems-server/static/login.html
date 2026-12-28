@@ -37,6 +37,8 @@
     <input id="username" name="username" autocomplete="username" required autofocus />
     <label for="password">비밀번호</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required />
+    <label for="otp">인증 앱의 6자리 코드</label>
+    <input id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="7" />
     <button id="submit" type="submit">로그인</button>
     <p id="error" role="alert"></p>
   </form>
@@ -46,24 +48,28 @@
       const button = document.getElementById('submit');
       const error = document.getElementById('error');
       const password = document.getElementById('password');
+      const otp = document.getElementById('otp');
       button.disabled = true;
       error.textContent = '';
       try {
         const res = await fetch('/api/v1/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: document.getElementById('username').value, password: password.value })
+          body: JSON.stringify({
+            username: document.getElementById('username').value, password: password.value, otp: otp.value.replace(/\s/g, '')
+          })
         });
         if (res.ok) {
           location.replace('/');
           return;
         }
         const body = await res.json();
-        error.textContent = typeof body.detail === 'string' ? body.detail : '입력한 내용을 확인하세요.';
+        error.textContent = typeof body.detail === 'string' ? body.detail : '입력한 내용을 확인하세요. 인증 코드는 숫자 6자리입니다.';
       } catch (e) {
         error.textContent = '서버에 연결할 수 없습니다. 서버가 켜져 있는지 확인하세요.';
       }
       password.value = '';
+      otp.value = '';
       password.focus();
       button.disabled = false;
     });

@@ -85,6 +85,11 @@ def _load_key(create: bool) -> bytes:
     return key
 
 
+def derive_secret(purpose: str) -> bytes:
+    """같은 키에서 다른 용도의 비밀을 만든다. 서명할 내용은 항상 '['로 시작하므로 purpose와 겹치지 않는다."""
+    return hmac.new(_load_key(create=False), purpose.encode("utf-8"), hashlib.sha256).digest()
+
+
 def _read_anchor(conn: sqlite3.Connection) -> Optional[dict]:
     """기준점 {audit_id, hmac}. 파일이 없으면 None, 읽을 수 없으면 어떤 기록과도 맞지 않는 값."""
     try:
