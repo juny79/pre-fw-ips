@@ -2,16 +2,22 @@
 # 백신 에이전트를 systemd 서비스로 설치하거나 새 버전으로 바꾼다.
 #   sudo ./install.sh --server https://10.77.10.5:8090 --ca ems-ca.pem [--folder /opt/app/webapps]
 # 악성 파일을 자동 격리하려면 --quarantine을 붙인다. 서버는 처음 4주 동안 알림만 쓰기를 권한다.
+# 서버(--profile server)는 운영체제 로그, 설치 프로그램, 열린 포트를 관제 서버로 보낸다. 끄려면 --no-collect,
+# 다른 백신을 쓰는 서버에서 파일 검사 없이 로그와 자산 정보만 모으려면 --collect-only를 붙인다.
+# 직원 PC에서 켜려면 --collect를 붙인다. 로그에는 개인정보가 들어갈 수 있으므로 먼저 직원에게 알린다.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-source=$here/pfw-av profile=server server='' ca='' token_file='' extra=()
+source=$here/pfw-av profile=server server='' ca='' token_file='' collect='' extra=()
 data=/var/lib/pfw-av exe=/usr/local/sbin/pfw-av unit=/etc/systemd/system/pfw-av.service
 
 die() { echo "오류: $*" >&2; exit 1; }
 while (($#)); do
     case $1 in
         --quarantine) extra+=(--quarantine); shift; continue ;;
+        --collect) collect=yes; shift; continue ;;
+        --no-collect) collect=no; shift; continue ;;
+        --collect-only) collect=only; shift; continue ;;
         --source|--profile|--server|--ca|--token-file|--folder) [[ $# -ge 2 ]] || die "$1 값이 없습니다" ;;
         *) die "모르는 옵션입니다: $1" ;;
     esac
@@ -48,6 +54,11 @@ if [[ -n $server ]]; then
         "$exe" "${connect[@]}" <<< "$token"
     fi
 fi
+[[ -n $collect ]] || { [[ $profile == server ]] && collect=yes; } || collect=no
+case $collect in
+    yes) extra+=(--collect) ;;
+    only) extra+=(--collect-only) ;;
+esac
 "$exe" --data-dir "$data" protect --profile "$profile" "${extra[@]}"
 
 install -m 0644 "$here/pfw-av.service" "$unit"

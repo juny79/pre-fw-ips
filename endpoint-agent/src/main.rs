@@ -4,12 +4,13 @@ mod service;
 use clap::{Parser, Subcommand};
 use endpoint_agent::config::{self, Config, Server};
 use endpoint_agent::engine::{scan_tree, Engine, Report, Severity};
+use endpoint_agent::logs::Collector;
 use endpoint_agent::monitor::{self, Notice};
 use endpoint_agent::profile::{Profile, Protection, Targets};
 use endpoint_agent::quarantine::Quarantine;
 use endpoint_agent::ransomware::Decoys;
 use endpoint_agent::report::{Action, Client, Event, Kind, Spool};
-use endpoint_agent::{printable, signatures, Result};
+use endpoint_agent::{assets, printable, signatures, Result};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -80,6 +81,12 @@ enum Command {
         /// 악성으로 확정된 파일을 자동 격리한다
         #[arg(long)]
         quarantine: bool,
+        /// 운영체제 로그와 설치 프로그램, 열린 포트를 관제 서버로 보낸다
+        #[arg(long)]
+        collect: bool,
+        /// 파일은 검사하지 않고 로그와 자산 정보만 보낸다. 다른 백신을 쓰는 서버용이다
+        #[arg(long, conflicts_with_all = ["quarantine", "folder"])]
+        collect_only: bool,
         /// 더 감시할 폴더. 여러 번 쓸 수 있다
         #[arg(long)]
         folder: Vec<PathBuf>,
@@ -222,6 +229,18 @@ impl App {
     /// 서비스 본체. 감시할 폴더가 달라지면(새 사용자 등) 감시를 다시 시작한다.
     fn protect(&self, stop: &AtomicBool) -> Result<()> {
         let protection = self.config.protection.as_ref().ok_or("보호 방식을 먼저 정하세요: pfw-av protect --profile client")?;
+        if protection.collect_only {
+            if self.remote.is_none() {
+                return Err("관제 서버에 먼저 연결하세요: pfw-av connect".into());
+            }
+            println!("파일은 검사하지 않고 로그와 자산 정보만 보냅니다.");
+            std::thread::scope(|scope| {
+                // 백신으로 보호하는 상태가 아니므로 실시간 감시 중이라고 보고하지 않는다.
+                scope.spawn(|| self.report_loop(stop, None));
+                self.collect_loop(stop);
+            });
+            return Ok(());
+        }
         while !stop.load(Ordering::Relaxed) {
             let targets = protection.targets();
             if targets.folders.is_empty() {
@@ -266,6 +285,10 @@ impl App {
         let result = std::thread::scope(|scope| {
             // 서버가 느리거나 끊겨도 감시가 멈추지 않도록 보고는 따로 돌린다.
             scope.spawn(|| self.report_loop(stop, service.then_some(&ready)));
+            // 로그가 많아도 상태 보고가 늦어지지 않게 또 따로 돌린다.
+            if service && self.config.protection.as_ref().is_some_and(|p| p.collect) {
+                scope.spawn(|| self.collect_loop(stop));
+            }
             let result = monitor::watch(
                 &self.engine, folders, &self.dir, decoys.as_mut(), stop,
                 || {
@@ -315,6 +338,34 @@ impl App {
             std::thread::sleep(Duration::from_millis(200));
         }
         self.flush();
+    }
+
+    /// 로그는 10초마다, 자산 정보는 켤 때와 1시간마다 보낸다.
+    fn collect_loop(&self, stop: &AtomicBool) {
+        let Some((_, client)) = &self.remote else { return };
+        let mut collector = Collector::open(&self.dir);
+        let (mut next_logs, mut next_assets) = (Instant::now(), Instant::now());
+        // 우리가 쓴 경고도 로그로 수집되므로 같은 경고를 되풀이하지 않는다.
+        let mut shown = Vec::new();
+        while !stop.load(Ordering::Relaxed) {
+            if Instant::now() >= next_logs {
+                let (_, errors) = collector.collect(client);
+                if errors != shown {
+                    errors.iter().for_each(|e| eprintln!("경고: 로그를 보내지 못했습니다. {}", printable(e)));
+                    shown = errors;
+                }
+                next_logs = Instant::now() + Duration::from_secs(10);
+            }
+            if Instant::now() >= next_assets {
+                let result = assets::collect().and_then(|found| client.inventory(&found));
+                let wait = if result.is_ok() { 3600 } else { 300 };
+                if let Err(e) = result {
+                    eprintln!("경고: 자산 정보를 보내지 못했습니다: {}", printable(&e));
+                }
+                next_assets = Instant::now() + Duration::from_secs(wait);
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
     }
 
     fn status(&self) -> Result<()> {
@@ -394,11 +445,13 @@ fn run(cli: Cli) -> Result<ExitCode> {
             app.config.save(&app.dir)?;
             println!("관제 서버에 연결했습니다.");
         }
-        Command::Protect { profile, quarantine, folder } => {
+        Command::Protect { profile, quarantine, collect, collect_only, folder } => {
             let extra_folders = folder.iter().map(std::path::absolute).collect::<std::io::Result<_>>().map_err(|e| e.to_string())?;
-            let protection = Protection { profile, quarantine, extra_folders };
-            for path in protection.targets().folders {
-                println!("감시: {}", printable(&path.display().to_string()));
+            let protection = Protection { profile, quarantine, collect: collect || collect_only, collect_only, extra_folders };
+            if !collect_only {
+                for path in protection.targets().folders {
+                    println!("감시: {}", printable(&path.display().to_string()));
+                }
             }
             app.config.protection = Some(protection);
             app.config.save(&app.dir)?;

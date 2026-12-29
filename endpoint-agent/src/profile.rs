@@ -18,6 +18,12 @@ pub struct Protection {
     pub profile: Profile,
     /// 악성으로 확정된 파일을 자동으로 격리한다
     pub quarantine: bool,
+    /// 운영체제 로그와 자산 정보를 관제 서버로 보낸다
+    #[serde(default)]
+    pub collect: bool,
+    /// 파일은 검사하지 않고 로그와 자산 정보만 보낸다. 다른 백신을 쓰는 서버용이다
+    #[serde(default)]
+    pub collect_only: bool,
     /// 기본 위치 말고 더 감시할 폴더
     #[serde(default)]
     pub extra_folders: Vec<PathBuf>,
@@ -101,8 +107,8 @@ mod tests {
         let file = root.path().join("file");
         std::fs::write(&file, "x").unwrap();
         let extra = vec![web.clone(), web.clone(), file, root.path().join("none")];
-        let with = Protection { profile: Profile::Server, quarantine: false, extra_folders: extra }.targets();
-        let without = Protection { profile: Profile::Server, quarantine: false, extra_folders: vec![] }.targets();
+        let with = Protection { profile: Profile::Server, quarantine: false, collect: false, collect_only: false, extra_folders: extra }.targets();
+        let without = Protection { profile: Profile::Server, quarantine: false, collect: false, collect_only: false, extra_folders: vec![] }.targets();
         assert_eq!(with.folders.iter().filter(|p| **p == web).count(), 1);
         assert_eq!(with.folders.len(), without.folders.len() + 1);
         assert!(with.decoys.is_empty(), "서버에는 미끼를 두지 않는다");

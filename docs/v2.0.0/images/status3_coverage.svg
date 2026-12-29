@@ -1,12 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 392" width="960" height="392" role="img" aria-label="공격 단계별 방어 기능 수: 침투 동작 2 일부 1 미개발 7, 실행 동작 0 일부 3 미개발 1, 숨기 동작 0 일부 1 미개발 4, 확산 동작 0 일부 1 미개발 2, 피해 동작 1 일부 1 미개발 4, AI 동작 0 일부 0 미개발 2" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 392" width="960" height="392" role="img" aria-label="공격 단계별 방어 기능 수: 침투 동작 2 일부 1 미개발 7, 실행 동작 0 일부 3 미개발 1, 숨기 동작 0 일부 1 미개발 4, 확산 동작 0 일부 1 미개발 2, 피해 동작 2 일부 1 미개발 3, AI 동작 0 일부 0 미개발 2" font-family='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif'>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475467"/></marker></defs>
 <rect x=".5" y=".5" width="959" height="391" rx="10" fill="#ffffff" stroke="#d0d7de"/>
 <rect x="130" y="24" width="16" height="14" rx="3" fill="#1a7f37" stroke="none" stroke-width="1.5"/>
-<text x="154" y="36" font-size="13" text-anchor="start" fill="#1f2937">동작 3개</text>
+<text x="154" y="36" font-size="13" text-anchor="start" fill="#1f2937">동작 4개</text>
 <rect x="250" y="24" width="16" height="14" rx="3" fill="#e3a008" stroke="none" stroke-width="1.5"/>
 <text x="274" y="36" font-size="13" text-anchor="start" fill="#1f2937">일부 7개</text>
 <rect x="370" y="24" width="16" height="14" rx="3" fill="#d0d7de" stroke="none" stroke-width="1.5"/>
-<text x="394" y="36" font-size="13" text-anchor="start" fill="#1f2937">미개발 20개</text>
+<text x="394" y="36" font-size="13" text-anchor="start" fill="#1f2937">미개발 19개</text>
 <text x="112" y="85" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">침투</text>
 <rect x="130" y="64" width="142.0" height="30" rx="3" fill="#1a7f37" stroke="none" stroke-width="1.5"/>
 <text x="201.0" y="84" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">2</text>
@@ -34,12 +34,12 @@
 <text x="273.0" y="240" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">2</text>
 <text x="354.0" y="240" font-size="12.5" text-anchor="start" fill="#57606a">3개</text>
 <text x="112" y="293" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">피해</text>
-<rect x="130" y="272" width="70.0" height="30" rx="3" fill="#1a7f37" stroke="none" stroke-width="1.5"/>
-<text x="165.0" y="292" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">1</text>
-<rect x="202.0" y="272" width="70.0" height="30" rx="3" fill="#e3a008" stroke="none" stroke-width="1.5"/>
-<text x="237.0" y="292" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">1</text>
-<rect x="274.0" y="272" width="286.0" height="30" rx="3" fill="#d0d7de" stroke="none" stroke-width="1.5"/>
-<text x="417.0" y="292" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">4</text>
+<rect x="130" y="272" width="142.0" height="30" rx="3" fill="#1a7f37" stroke="none" stroke-width="1.5"/>
+<text x="201.0" y="292" font-size="13" text-anchor="middle" fill="#fff" font-weight="700">2</text>
+<rect x="274.0" y="272" width="70.0" height="30" rx="3" fill="#e3a008" stroke="none" stroke-width="1.5"/>
+<text x="309.0" y="292" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">1</text>
+<rect x="346.0" y="272" width="214.0" height="30" rx="3" fill="#d0d7de" stroke="none" stroke-width="1.5"/>
+<text x="453.0" y="292" font-size="13" text-anchor="middle" fill="#1f2937" font-weight="700">3</text>
 <text x="570.0" y="292" font-size="12.5" text-anchor="start" fill="#57606a">6개</text>
 <text x="112" y="345" font-size="14" text-anchor="end" fill="#1f2937" font-weight="700">AI</text>
 <rect x="130" y="324" width="142.0" height="30" rx="3" fill="#d0d7de" stroke="none" stroke-width="1.5"/>

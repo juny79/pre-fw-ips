@@ -127,3 +127,17 @@ def test_health_expires(tmp_path, monkeypatch):
     assert not gateway.healthy()
     now[0] = 5.0   # 재부팅하면 시계가 처음부터 다시 간다
     assert not gateway.healthy()
+
+
+def test_seen_devices(tmp_path, monkeypatch):
+    import builtins
+    import io
+    table = """IP address       HW type     Flags       HW address            Mask     Device
+10.77.30.11      0x1         0x2         02:00:00:00:30:11     *        eth0.30
+10.77.30.12      0x1         0x0         00:00:00:00:00:00     *        eth0.30
+10.77.10.5       0x1         0x2         02:00:00:00:10:05     *        mgmt0
+203.0.113.9      0x1         0x2         02:00:00:00:00:09     *        wan0
+"""
+    real = builtins.open
+    monkeypatch.setattr(builtins, "open", lambda p, *a, **k: io.StringIO(table) if p == "/proc/net/arp" else real(p, *a, **k))
+    assert Gateway(Config(CONFIG), str(tmp_path)).seen() == [PC]   # 확인 안 된 주소, 관제 서버, 인터넷 쪽은 뺀다

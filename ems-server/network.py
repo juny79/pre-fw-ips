@@ -91,6 +91,18 @@ class IsolateReq(BaseModel):
     reason: str = Field(min_length=1, max_length=200)
 
 
+class Seen(BaseModel):
+    """게이트웨이가 랜에서 본 장비."""
+    zone: Zone
+    ip: str = Field(max_length=15)
+    mac: str = Field(pattern=r"^([0-9a-f]{2}:){5}[0-9a-f]{2}$")
+
+    @field_validator("ip")
+    @classmethod
+    def check_ip(cls, value):
+        return _ipv4(value)
+
+
 class GatewayStatus(BaseModel):
     applied: str = Field(pattern=r"^[0-9a-f]{0,16}$")
     error: str = Field(default="", max_length=500)
@@ -98,6 +110,8 @@ class GatewayStatus(BaseModel):
     dropped: int = Field(default=0, ge=0, lt=2 ** 63)
     # 이중화한 게이트웨이만 보낸다. active가 지금 통신을 맡은 쪽이다.
     role: Literal["", "active", "standby"] = ""
+    # 가끔씩만 보낸다.
+    seen: List[Seen] = Field(default=[], max_length=1000)
 
 
 # 최소한의 업무 통신. 서버에서 인터넷으로 나가는 길은 일부러 열지 않는다 (자료 유출과 원격 조종 경로).

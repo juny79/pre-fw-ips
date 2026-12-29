@@ -18,6 +18,11 @@ param(
     [string]$TokenFile,
     # 악성 파일 자동 격리. 정하지 않으면 PC는 켜고 서버는 끈다.
     [Nullable[bool]]$Quarantine,
+    # 운영체제 로그, 설치 프로그램, 열린 포트를 관제 서버로 보낸다. 정하지 않으면 서버는 켜고 PC는 끈다.
+    # 로그에는 개인정보가 들어갈 수 있으므로 PC에서 켜려면 먼저 직원에게 알린다.
+    [Nullable[bool]]$Collect,
+    # 파일은 검사하지 않고 로그와 자산 정보만 보낸다. 다른 백신을 쓰는 서버용이다.
+    [switch]$CollectOnly,
     # 더 감시할 폴더
     [string[]]$Folder = @(),
     [string]$Source = (Join-Path $PSScriptRoot 'pfw-av.exe')
@@ -78,9 +83,11 @@ if ($Server) {
     Invoke-Checked '관제 서버 연결' { $token | & $exe @connect }
     $token = $null
 }
-if ($null -eq $Quarantine) { $Quarantine = $Profile -eq 'Client' }
+if ($null -eq $Quarantine) { $Quarantine = $Profile -eq 'Client' -and -not $CollectOnly }
 $protect = @('--data-dir', $data, 'protect', '--profile', $Profile.ToLower())
 if ($Quarantine) { $protect += '--quarantine' }
+if ($null -eq $Collect) { $Collect = $Profile -eq 'Server' }
+if ($CollectOnly) { $protect += '--collect-only' } elseif ($Collect) { $protect += '--collect' }
 foreach ($f in $Folder) { $protect += '--folder', $f }
 Invoke-Checked '보호 방식 설정' { & $exe @protect }
 

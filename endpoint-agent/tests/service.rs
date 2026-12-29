@@ -5,6 +5,7 @@ use std::net::TcpListener;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{channel, Receiver};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 const EXE: &str = env!("CARGO_BIN_EXE_pfw-av");
@@ -44,6 +45,9 @@ fn command(data: &Path, args: &[&str]) -> Command {
     c
 }
 
+/// Linux에서는 서버 방식이 /tmp 전체를 감시한다. 동시에 돌리면 다른 시험의 파일까지 격리하므로 차례로 돌린다.
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
 struct Running(Child);
 impl Drop for Running {
     fn drop(&mut self) {
@@ -52,8 +56,39 @@ impl Drop for Running {
     }
 }
 
+/// 다른 백신을 쓰는 서버: 파일은 건드리지 않고, 보호 중이라고 보고하지도 않는다.
+#[test]
+fn collect_only_leaves_files_alone() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let root = tempfile::tempdir().unwrap();
+    let (data, web) = (root.path().join("data"), root.path().join("inetpub"));
+    std::fs::create_dir(&web).unwrap();
+    let bad = web.join("shell.txt");
+    let (url, requests) = fake_server();
+    let mut connect = command(&data, &["connect", &url]).spawn().unwrap();
+    connect.stdin.take().unwrap().write_all(b"token\n").unwrap();
+    assert!(connect.wait().unwrap().success());
+
+    assert!(!command(&data, &["protect", "--profile", "server", "--collect-only", "--quarantine"]).status().unwrap().success());
+    assert!(command(&data, &["protect", "--profile", "server", "--collect-only"]).status().unwrap().success());
+    let _running = Running(command(&data, &["run"]).env("SystemDrive", root.path()).spawn().unwrap());
+    let mut waiting = vec!["/heartbeat", "/inventory"];
+    let mut seen = Vec::new();
+    while !waiting.is_empty() {
+        let (path, body) = requests.recv_timeout(Duration::from_secs(60)).unwrap_or_else(|_| panic!("오지 않음: {waiting:?}"));
+        waiting.retain(|end| !path.ends_with(end));
+        seen.push((path, body));
+    }
+    std::fs::write(&bad, "PFW-AV-HARMLESS-TEST-0001-DETECT-ME").unwrap();
+    std::thread::sleep(Duration::from_secs(8));
+    seen.extend(requests.try_iter());
+    assert!(bad.exists());
+    assert!(seen.iter().all(|(path, body)| !path.ends_with("/events") && !body.contains("\"realtime\":true")));
+}
+
 #[test]
 fn service_protects_and_reports_realtime() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let root = tempfile::tempdir().unwrap();
     let (data, web) = (root.path().join("data"), root.path().join("web"));
     std::fs::create_dir(&web).unwrap();
@@ -69,11 +104,19 @@ fn service_protects_and_reports_realtime() {
     assert!(!command(&data, &["run"]).status().unwrap().success());
 
     // 이 PC의 진짜 폴더 대신 임시 폴더만 보게 한다. (Windows는 SystemDrive를 바꿔 기본 위치를 비운다)
-    let args = ["protect", "--profile", "server", "--quarantine", "--folder", web.to_str().unwrap()];
+    let args = ["protect", "--profile", "server", "--quarantine", "--collect", "--folder", web.to_str().unwrap()];
     assert!(command(&data, &args).env("SystemDrive", root.path()).status().unwrap().success());
     let _running = Running(command(&data, &["run"]).env("SystemDrive", root.path()).spawn().unwrap());
-    let (path, body) = requests.recv_timeout(Duration::from_secs(30)).unwrap();
-    assert!(path.ends_with("/heartbeat") && body.contains("\"realtime\":true"), "{path} {body}");
+    // 상태, 로그, 자산 정보는 따로 보내므로 순서는 정해져 있지 않다.
+    let mut waiting = vec![("/heartbeat", "\"realtime\":true"), ("/inventory", "\"software\":[{")];
+    // Linux 시험 장비에는 최근 하루 동안의 로그가 없을 수 있다. 그쪽은 installer/tests/linux.sh에서 확인한다.
+    if cfg!(windows) {
+        waiting.push(("/logs", "\"record_id\":"));
+    }
+    while !waiting.is_empty() {
+        let (path, body) = requests.recv_timeout(Duration::from_secs(60)).unwrap_or_else(|_| panic!("오지 않음: {waiting:?}"));
+        waiting.retain(|(end, text)| !(path.ends_with(end) && body.contains(text)));
+    }
 
     let bad = web.join("shell.txt");
     std::fs::write(&bad, "PFW-AV-HARMLESS-TEST-0001-DETECT-ME").unwrap();

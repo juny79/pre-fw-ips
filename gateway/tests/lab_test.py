@@ -297,6 +297,7 @@ def run(lab):
 
     print("\n[3] 위장")
     sh("ip -n pc1 addr add 10.77.30.50/24 dev eth0")
+    sh("ip -n pc1 neigh flush dev eth0")   # 방금 꽂은 장비처럼 게이트웨이의 MAC부터 묻게 한다
     check("등록하지 않은 주소 차단", not can("pc1", "srv", 443, "10.77.30.50"))
     sh("ip -n pc1 addr add 10.77.10.10/32 dev eth0")
     check("다른 구역(관리자 PC) 주소 사칭 차단", not can("pc1", "srv", 22, "10.77.10.10"))
@@ -360,6 +361,8 @@ def run(lab):
           and can("pc1", "srv", 443))
     lab.login()
     gateway = lab.call("ems", "GET", "network")["gateways"][0]
+    found = wait_for(lambda: "10.77.30.50" in [d["ip"] for d in lab.call("ems", "GET", "assets")["unregistered"]], 35)
+    check("등록하지 않은 주소를 자산 화면에서 발견", found is not None)
     check("관제 화면에 게이트웨이 상태 표시", gateway["applied"] and not gateway["error"] and not gateway["skipped"])
 
 

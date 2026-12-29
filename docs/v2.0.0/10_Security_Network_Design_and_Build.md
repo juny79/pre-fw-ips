@@ -189,6 +189,7 @@ sudo bash installer/linux/install.sh --source target/release/pfw-av --server htt
 | 감시 폴더 | 사용자별 다운로드, 문서, 바탕 화면 | 웹 폴더, 임시 폴더, 지정한 폴더 |
 | 악성 파일 | 자동 격리 | 알림만 (`-Quarantine $true`, `--quarantine`으로 켬) |
 | 랜섬웨어 미끼 | 문서 폴더에 생성 | 없음 |
+| 로그와 자산 정보 수집 | 끔 (`-Collect $true`, `--collect`로 켬) | 켬. [보고서 12](12_Log_Vault_and_Asset_Inventory.md) 참고 |
 
 제거는 `uninstall.ps1`, `uninstall.sh`로 하며 격리한 파일은 남습니다. **코드 서명이 없는 개발판이므로 시험용 장비에만 설치하세요.**
 

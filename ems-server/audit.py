@@ -34,7 +34,7 @@ class AuditKeyError(RuntimeError):
 
 
 @contextmanager
-def _exclusive(conn: sqlite3.Connection):
+def exclusive(conn: sqlite3.Connection):
     """DB 쓰기 잠금. 서버의 여러 요청과 명령줄 도구가 동시에 기록과 기준점을 다루지 못하게 한다."""
     conn.execute("BEGIN IMMEDIATE")
     try:
@@ -166,7 +166,7 @@ def init(conn: sqlite3.Connection, now: str):
 def append(conn: sqlite3.Connection, now: str, actor_role: str, action_type: str, target: str, detail: str,
            actor_ip: str = "local", result: str = "SUCCESS", force_anchor: bool = False):
     key = _load_key(create=False)
-    with _exclusive(conn):
+    with exclusive(conn):
         anchor = _read_anchor(conn)
         intact = _anchor_matches(conn, anchor) if anchor else not _has_signed(conn)
         last = conn.execute("SELECT audit_id, kcmvp_hmac FROM audit_trails ORDER BY audit_id DESC LIMIT 1").fetchone()
@@ -179,7 +179,7 @@ def append(conn: sqlite3.Connection, now: str, actor_role: str, action_type: str
         )
     # 기록이 확실히 저장된 뒤에 기준점을 옮긴다. 기준점이 이미 어긋났으면 지워진 흔적이 남도록 덮어쓰지 않는다.
     if intact or force_anchor:
-        with _exclusive(conn):
+        with exclusive(conn):
             _write_anchor(conn, audit_id, digest)
 
 
@@ -210,7 +210,7 @@ def _check_chain(conn: sqlite3.Connection, key: bytes) -> dict:
 def verify(conn: sqlite3.Connection, check_anchor: bool = True) -> dict:
     """모든 기록을 처음부터 다시 계산한다. 결과의 ok가 False면 message에 이유가 있다."""
     key = _load_key(create=False)
-    with _exclusive(conn):
+    with exclusive(conn):
         anchor = _read_anchor(conn)   # 기록보다 먼저 읽어야 검사 중에 추가된 기록을 오류로 보지 않는다.
     result = _check_chain(conn, key)
     if result["ok"] and check_anchor:

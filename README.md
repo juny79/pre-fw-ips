@@ -23,6 +23,7 @@
   * **[09. 공격 유형별 방어 기능 상세도와 백신 에이전트 개발 명세](docs/v2.0.0/09_Endpoint_Antivirus_Feature_Specification.md)** (`IPS-DOC-2026-V2.0-09`) — 서버와 PC용 백신의 기능, 사용 방법, 현재 한계
   * **[10. 백신 연동 보안망 설계와 구축](docs/v2.0.0/10_Security_Network_Design_and_Build.md)** (`IPS-DOC-2026-V2.0-10`) — 장비 구성, 구역 분리, 게이트웨이와 백신 설치 방법
   * **[11. 개발 진행 보고서](docs/v2.0.0/11_Progress_Report.md)** (`IPS-DOC-2026-V2.0-11`) — 지금까지 만든 것, 시험 결과, 남은 일을 그림으로 정리
+  * **[12. 로그 보관소와 자산 목록 사용 설명서](docs/v2.0.0/12_Log_Vault_and_Asset_Inventory.md)** (`IPS-DOC-2026-V2.0-12`) — 로그 수집과 위변조 검사, 자산 목록, 사고 시간표
 * **[이전 릴리스: `v1.1.0 ~ v1.1.1` 풀스택 SOC 관제 백엔드 및 실물 토폴로지 대시보드 구축 보고서](docs/v1.1.0/README.md)**
   * **[05. SOC 통합 보안 관제(EMS) 백엔드 서버 및 웹 대시보드 구축 보고서](docs/v1.1.0/05_SOC_EMS_Backend_and_Dashboard_Guide.md)** (`IPS-DOC-2026-V1.1-05`)
 * **[베이스라인 릴리스: `v1.0.0` 보고서 인덱스](docs/v1.0.0/README.md)**

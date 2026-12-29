@@ -1,7 +1,9 @@
 //! 엔드포인트 백신 에이전트. 검사, 격리, 실시간 감시, 서명된 탐지 규칙 업데이트, 관제 서버 보고.
 
+pub mod assets;
 pub mod config;
 pub mod engine;
+pub mod logs;
 pub mod monitor;
 pub mod profile;
 pub mod quarantine;

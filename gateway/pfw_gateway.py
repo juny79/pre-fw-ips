@@ -32,6 +32,7 @@ HEALTH_COMMAND = "/usr/bin/python3 -I /usr/local/lib/pfw-gateway/pfw_gateway.py 
 MAX_POLICY = 4 << 20
 # 이 시간 동안 동기화하지 못하면, 동기화가 되는 다른 게이트웨이에 자리를 넘긴다.
 HEALTHY_SECONDS = 10
+SEEN_SECONDS = 30   # 랜에서 본 장비를 이 간격으로 알린다
 
 
 class ConfigError(Exception):
@@ -284,6 +285,7 @@ class Gateway:
         self.cache = os.path.join(state_dir, "policy.json")
         self.health = os.path.join(state_dir, "healthy")
         self.applied, self.error, self.skipped = "", "", []
+        self.next_seen = 0.0
 
     def _nft(self, *args, script=None) -> str:
         done = subprocess.run([self.nft, *args], input=script, capture_output=True, text=True, timeout=30)
@@ -336,6 +338,18 @@ class Gateway:
             except OSError:
                 return "standby"
 
+    def seen(self) -> list:
+        """랜에서 본 장비(ARP 표). 게이트웨이에 말을 건 장비는 차단된 것도 여기에 남는다."""
+        zones = {interface: name for name, (interface, _) in self.config.zones.items()}
+        own = {str(ip) for ip in (self.config.ems_ip, self.config.address, self.config.peer, *self.config.vips.values())}
+        found = []
+        with open("/proc/net/arp", encoding="ascii") as f:
+            for line in f.readlines()[1:]:
+                ip, _, flags, mac, _, interface = line.split()
+                if int(flags, 16) & 2 and interface in zones and ip not in own:   # 2: 주소가 확인된 항목
+                    found.append({"zone": zones[interface], "ip": ip, "mac": mac.lower()})
+        return found[:1000]
+
     def mark_healthy(self):
         self._write(self.health, str(time.monotonic()))
 
@@ -361,7 +375,13 @@ class Gateway:
         log(f"정책 {self.applied} 적용: 장비 {len(policy['devices'])}대, 규칙 {len(policy['rules'])}개, 건너뜀 {len(self.skipped)}개")
 
     def _fetch(self) -> dict:
-        body = json.dumps({"applied": self.applied, "error": self.error[:500], "skipped": [s[:200] for s in self.skipped[:20]],
+        status = {}
+        if time.monotonic() >= self.next_seen:
+            try:
+                status["seen"] = self.seen()
+            except (OSError, ValueError) as e:
+                log(f"랜에서 본 장비를 읽지 못했습니다: {e}")
+        body = json.dumps({**status, "applied": self.applied, "error": self.error[:500], "skipped": [s[:200] for s in self.skipped[:20]],
                            "dropped": self.dropped() or 0, "role": self.role()}).encode()
         request = urllib.request.Request(
             self.config.ems_url + "/api/v1/gateway/sync", data=body, method="POST",
@@ -374,6 +394,8 @@ class Gateway:
             data = response.read(MAX_POLICY + 1)
         if len(data) > MAX_POLICY:
             raise ValueError("정책이 너무 큽니다")
+        if status:
+            self.next_seen = time.monotonic() + SEEN_SECONDS
         return check_policy(json.loads(data))
 
     def _save(self, policy: dict):

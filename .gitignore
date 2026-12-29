@@ -27,3 +27,6 @@ venv/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# 가격, 손익, 계약서 등 영업 자료. 이 저장소는 공개이므로 올리지 않는다
+business/

@@ -161,6 +161,14 @@ impl Client {
             })
     }
 
+    pub fn logs(&self, records: &[crate::logs::Record]) -> Result<()> {
+        self.post("logs", &serde_json::json!({ "records": records }))
+    }
+
+    pub fn inventory(&self, inventory: &crate::assets::Inventory) -> Result<()> {
+        self.post("inventory", &serde_json::to_value(inventory).map_err(ctx("자산 정보 변환"))?)
+    }
+
     /// `realtime`은 서비스로 실시간 감시 중일 때만 참이다. 게이트웨이가 이 값으로 통신을 허용한다.
     pub fn heartbeat(&self, signature_version: u64, realtime: bool) -> Result<()> {
         self.post("heartbeat", &serde_json::json!({

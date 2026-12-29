@@ -652,7 +652,7 @@
             ② Tier-0 eBPF/XDP 실시간 차단 제어 (SOAR 연동)
           </button>
           <button onclick="switchSocTab('assets')" id="tab-btn-assets" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
-            ③ 보호 서버 자산 CMDB (오탐 억제 DB)
+            ③ 자산 목록
           </button>
           <button onclick="switchSocTab('rules')" id="tab-btn-rules" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
             ④ 하이브리드 확장 룰셋 &amp; Shadow 시뮬레이션
@@ -665,6 +665,9 @@
           </button>
           <button onclick="switchSocTab('network')" id="tab-btn-network" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
             ⑦ 보안망
+          </button>
+          <button onclick="switchSocTab('timeline')" id="tab-btn-timeline" class="px-3 py-1.5 rounded font-bold bg-slate-900 text-slate-300 hover:text-white border border-slate-700 transition">
+            ⑧ 사고 시간표
           </button>
         </div>
         <span class="font-mono text-xs text-slate-400">Polyglot DB: eBPF Map + PostgreSQL + ClickHouse</span>
@@ -764,26 +767,41 @@
         </div>
       </div>
 
-      <!-- TAB 3: Protected Server Assets CMDB (False Positive Suppression) -->
-      <div id="tab-view-assets" class="hidden space-y-2 text-xs">
-        <div class="card-sub rounded p-2.5 text-slate-300">
-          내부 CMDB 및 취약점 스캐너와 동기화된 보호 대상 서버 목록입니다. 타겟 서버의 OS 계열에 맞춰 **Target-based TCP 스트림 재조합 정책**을 자동 선택하며, 구동 서비스와 무관한 공격은 `VulnMatchFactor = 0.1`로 감산하여 업무 중단(오차단)을 원천 방지합니다.
+      <!-- TAB 3: 자산 목록 (에이전트와 게이트웨이가 보고한 값만 표시) -->
+      <div id="tab-view-assets" class="hidden space-y-3 text-xs">
+        <div class="card-sub rounded p-2.5 text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <span>장비가 직접 보고한 실제 값입니다. 운영체제, 외부에서 접속할 수 있는 포트, 설치된 프로그램을 1시간마다 확인합니다.</span>
+          <form onsubmit="event.preventDefault(); findSoftware(this.elements.q.value);" class="flex gap-2">
+            <input name="q" required minlength="2" maxlength="100" placeholder="프로그램 이름 (예: openssl)" aria-label="찾을 프로그램 이름" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100">
+            <button class="px-3 py-1 rounded font-bold bg-sky-500 text-slate-950">어느 장비에 있나</button>
+          </form>
         </div>
+        <div id="software-result" class="hidden overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-2">프로그램</th><th class="py-2 px-2">버전</th><th class="py-2 px-2">장비</th>
+            </tr></thead>
+            <tbody id="software-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+        <h3 class="font-bold text-slate-100">등록하지 않은 장비 <span class="font-normal text-slate-400">(게이트웨이가 망에서 발견)</span></h3>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse font-mono">
-            <thead>
-              <tr class="border-b border-slate-800 text-slate-400">
-                <th class="py-2 px-2">보호 자산 IP</th>
-                <th class="py-2 px-2">호스트명 / Zone</th>
-                <th class="py-2 px-2">OS 계열 (TCP 재조합 정책)</th>
-                <th class="py-2 px-2">구동 애플리케이션 스택</th>
-                <th class="py-2 px-2">미패치 CVE</th>
-                <th class="py-2 px-2">중요도</th>
-                <th class="py-2 px-2">오탐 자동 억제 건수</th>
-              </tr>
-            </thead>
-            <tbody id="assets-tbody" class="divide-y divide-slate-800">
-            </tbody>
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-2">IP</th><th class="py-2 px-2">MAC</th><th class="py-2 px-2">구역</th><th class="py-2 px-2">판정</th>
+              <th class="py-2 px-2">처음 본 시각</th><th class="py-2 px-2">마지막</th>
+            </tr></thead>
+            <tbody id="unregistered-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+        <h3 class="font-bold text-slate-100">에이전트를 설치한 장비</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-2">이름</th><th class="py-2 px-2">운영체제</th><th class="py-2 px-2">주소</th>
+              <th class="py-2 px-2">외부에서 접속할 수 있는 포트</th><th class="py-2 px-2">프로그램</th><th class="py-2 px-2">마지막 로그 / 자산 보고</th>
+            </tr></thead>
+            <tbody id="assets-tbody" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -861,6 +879,36 @@
               </tr>
             </thead>
             <tbody id="endpoint-events-tbody" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 8: 사고 시간표 (로그 보관소와 관제 기록) -->
+      <div id="tab-view-timeline" class="hidden space-y-3 text-xs">
+        <div class="card-sub rounded p-2.5 text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <span>서버 로그, 백신 탐지, 자산 변경, 관리자 조치를 시간순으로 합쳤습니다. 원본 서버의 로그가 지워져도 여기에는 남습니다.</span>
+          <span class="flex items-center gap-2">
+            <span id="logs-integrity" class="font-bold text-slate-400" role="status"></span>
+            <button onclick="verifyLogs()" id="logs-verify" class="px-3 py-1 rounded font-bold border border-slate-700 text-slate-200">위변조 검사</button>
+          </span>
+        </div>
+        <form id="timeline-form" onsubmit="event.preventDefault(); refreshTimeline();" class="flex flex-wrap items-end gap-2">
+          <label class="text-slate-400">시작<input name="start" type="datetime-local" required class="block bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"></label>
+          <label class="text-slate-400">끝<input name="end" type="datetime-local" required class="block bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"></label>
+          <label class="text-slate-400">장비<select name="agent_id" class="block bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"></select></label>
+          <label class="text-slate-400">찾을 말<input name="q" maxlength="100" placeholder="계정, IP, 프로그램" class="block bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"></label>
+          <label class="text-slate-300 flex items-center gap-1 py-1"><input name="notable" type="checkbox" checked>중요한 로그만</label>
+          <button class="px-3 py-1 rounded font-bold bg-sky-500 text-slate-950">조회</button>
+          <label class="text-slate-400">보고서에 쓸 회사 이름<input name="customer" maxlength="100" class="block bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-100"></label>
+          <button type="button" onclick="makeReport(this)" class="px-3 py-1 rounded font-bold border border-slate-700 text-slate-200">이 기간의 점검 보고서 받기</button>
+          <span id="timeline-note" class="text-amber-300 py-1" role="status"></span>
+        </form>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2 px-2">시각</th><th class="py-2 px-2">종류</th><th class="py-2 px-2">장비</th><th class="py-2 px-2">무슨 일</th><th class="py-2 px-2">내용</th>
+            </tr></thead>
+            <tbody id="timeline-tbody" class="divide-y divide-slate-800"></tbody>
           </table>
         </div>
       </div>
@@ -1418,21 +1466,6 @@
     }
 
     async function loadStaticTables() {
-      // Assets
-      const aRes = await fetch('/api/v1/context/assets');
-      const aData = await aRes.json();
-      document.getElementById('assets-tbody').innerHTML = aData.assets.map(x => `
-        <tr class="hover:bg-slate-900/60">
-          <td class="py-2 px-2 font-bold text-sky-400">${x.ip_cidr}</td>
-          <td class="py-2 px-2">${x.hostname} <span class="text-slate-400">(${x.zone})</span></td>
-          <td class="py-2 px-2"><span class="px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400">${x.os_family}</span> ${x.os_version}</td>
-          <td class="py-2 px-2 text-slate-300">${x.running_services}</td>
-          <td class="py-2 px-2 text-amber-400">${x.known_cves}</td>
-          <td class="py-2 px-2 font-bold text-red-400">Lv.${x.criticality}</td>
-          <td class="py-2 px-2 text-emerald-400 font-bold">${x.fp_suppressed_count.toLocaleString()}건 오차단 방지</td>
-        </tr>
-      `).join('');
-
       // Rules
       const rRes = await fetch('/api/v1/policies/rules');
       const rData = await rRes.json();
@@ -1497,6 +1530,110 @@
         body.append(document.createElement('tr'));
         body.lastChild.append(td);
       }
+    }
+
+    const localTime = epoch => epoch ? new Date(epoch * 1000).toLocaleString('ko-KR') : '-';
+
+    async function refreshAssets() {
+      const res = await fetch('/api/v1/assets');
+      if (!res.ok) return;
+      const data = await res.json();
+      const zones = { mgmt: '관리', server: '서버', client: '직원 PC', device: '무인 장비' };
+      fillRows('unregistered-tbody', data.unregistered.map(d => [
+        [d.ip, 'font-mono font-bold text-sky-400'], [d.mac, 'font-mono'], [zones[d.zone] || d.zone],
+        d.ip_taken ? ['등록한 IP를 다른 장비가 사용', 'font-bold text-rose-400'] : ['등록 안 됨', 'text-amber-400'],
+        [localTime(d.first_seen)], [localTime(d.last_seen)],
+      ]), '발견한 미등록 장비가 없습니다. 게이트웨이가 연결돼 있어야 찾을 수 있습니다.');
+      const late = (epoch, seconds) => !epoch || Date.now() / 1000 - epoch > seconds;
+      fillRows('assets-tbody', data.assets.map(a => {
+        const ports = a.open_ports.map(([port, program]) => program ? `${port} ${program}` : port);
+        return [[a.name + (a.hostname ? ` (${a.hostname})` : ''), 'font-bold text-sky-400'],
+          [a.os_name ? `${a.os_name} / ${a.kernel}` : '보고 없음'], [a.addresses.join(', '), 'font-mono break-all'],
+          [ports.join(', ') || '-', 'font-mono'], [a.collected_at ? a.software_count.toLocaleString() + '개' : '-'],
+          [`${localTime(a.last_log_at)} / ${localTime(a.collected_at)}`, late(a.collected_at, 7500) ? 'text-amber-400' : 'text-slate-300']];
+      }), '에이전트를 등록하면 여기에 표시됩니다.');
+    }
+
+    async function findSoftware(q) {
+      const res = await fetch('/api/v1/assets/software?' + new URLSearchParams({ q }));
+      if (!res.ok) return;
+      document.getElementById('software-result').classList.remove('hidden');
+      fillRows('software-tbody', (await res.json()).found.map(f => [[f.name, 'font-bold'], [f.version, 'font-mono'], [f.asset, 'text-sky-400']]),
+        '이 프로그램을 설치한 장비가 없습니다. 설치 목록에 나오지 않는 파일(직접 복사한 프로그램 등)은 찾지 못합니다.');
+    }
+
+    async function openTimeline() {
+      const form = document.getElementById('timeline-form').elements;
+      if (!form.start.value) {
+        const text = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        form.start.value = text(Date.now() - 86400000);
+        form.end.value = text(Date.now() + 3600000);
+      }
+      const res = await fetch('/api/v1/endpoints');
+      if (!res.ok) return;
+      const chosen = form.agent_id.value;
+      form.agent_id.replaceChildren(new Option('전체', ''), ...(await res.json()).endpoints.map(e => new Option(e.name, e.agent_id)));
+      form.agent_id.value = chosen;
+      await refreshTimeline();
+    }
+
+    async function refreshTimeline() {
+      const form = document.getElementById('timeline-form').elements;
+      const note = document.getElementById('timeline-note');
+      const seconds = input => Math.floor(new Date(input.value) / 1000);
+      note.textContent = '조회 중';
+      const res = await fetch('/api/v1/timeline?' + new URLSearchParams({
+        start: seconds(form.start), end: seconds(form.end), agent_id: form.agent_id.value, q: form.q.value, notable: form.notable.checked }));
+      if (!res.ok) { note.textContent = '조회하지 못했습니다.'; return; }
+      const data = await res.json();
+      note.textContent = data.truncated ? '너무 많아 최근 500건만 표시합니다. 기간을 줄이세요.' : `${data.items.length}건`;
+      const kinds = { log: '서버 로그', detection: '백신 탐지', asset: '자산 변경', network: '망', action: '관제 조치' };
+      fillRows('timeline-tbody', data.items.map(i => [
+        [localTime(i.at), 'whitespace-nowrap font-mono'], [kinds[i.kind], 'whitespace-nowrap text-slate-400'], [i.host, 'text-sky-400'],
+        [i.title, 'whitespace-nowrap font-bold ' + (i.kind === 'detection' || i.title.startsWith('로그 ') ? 'text-rose-400' : 'text-slate-100')],
+        [i.detail.length > 400 ? i.detail.slice(0, 400) + '…' : i.detail, 'font-mono break-all'],
+      ]), '이 기간에 기록이 없습니다.');
+    }
+
+    async function makeReport(button) {
+      const form = document.getElementById('timeline-form').elements;
+      const note = document.getElementById('timeline-note');
+      const seconds = input => Math.floor(new Date(input.value) / 1000);
+      button.disabled = true;
+      note.textContent = '보고서를 만드는 중';
+      try {
+        const res = await fetch('/api/v1/report', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ start: seconds(form.start), end: seconds(form.end), customer: form.customer.value }) });
+        if (!res.ok) {
+          const detail = (await res.json()).detail;
+          throw new Error(typeof detail === 'string' ? detail : '기간을 확인하세요.');
+        }
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(await res.blob());
+        link.download = `점검보고서_${form.start.value.slice(0, 10)}_${form.end.value.slice(0, 10)}.html`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+        note.textContent = '보고서를 내려받았습니다. 열어서 인쇄하면 PDF로 저장할 수 있습니다.';
+      } catch (e) {
+        note.textContent = '보고서를 만들지 못했습니다. ' + e.message;
+      }
+      button.disabled = false;
+    }
+
+    async function verifyLogs() {
+      const badge = document.getElementById('logs-integrity');
+      const button = document.getElementById('logs-verify');
+      button.disabled = true;
+      badge.textContent = '검사 중';
+      badge.className = 'font-bold text-slate-400';
+      let result = { ok: false, message: '검사 결과를 받지 못했습니다.' };
+      try {
+        const res = await fetch('/api/v1/logs/verify');
+        if (res.ok) result = await res.json();
+      } catch (e) { /* 위의 실패 문구를 그대로 표시 */ }
+      badge.textContent = (result.ok ? '● 정상: ' : '▲ 이상: ') + result.message;
+      badge.className = 'font-bold ' + (result.ok ? 'text-emerald-400' : 'text-rose-400');
+      button.disabled = false;
     }
 
     async function refreshEndpoints() {
@@ -1732,7 +1869,7 @@
     }
 
     function switchSocTab(tabKey) {
-      ['alerts', 'xdp', 'assets', 'rules', 'audit', 'endpoints', 'network'].forEach(k => {
+      ['alerts', 'xdp', 'assets', 'rules', 'audit', 'endpoints', 'network', 'timeline'].forEach(k => {
         const btn = document.getElementById('tab-btn-' + k);
         const view = document.getElementById('tab-view-' + k);
         if (k === tabKey) {
@@ -1745,6 +1882,8 @@
       });
       if (tabKey === 'endpoints') refreshEndpoints();
       else document.getElementById('endpoint-token').classList.add('hidden');
+      if (tabKey === 'assets') refreshAssets();
+      if (tabKey === 'timeline') openTimeline();
       if (tabKey === 'network') refreshNetwork();
       else networkMessage('');
     }
@@ -1758,6 +1897,7 @@
       setInterval(() => {
         if (!document.getElementById('tab-view-endpoints').classList.contains('hidden')) refreshEndpoints();
         if (!document.getElementById('tab-view-network').classList.contains('hidden')) refreshNetwork();
+        if (!document.getElementById('tab-view-assets').classList.contains('hidden')) refreshAssets();
       }, 5000);
     });
   </script>

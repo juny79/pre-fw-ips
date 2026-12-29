@@ -9,6 +9,7 @@ Provides:
 4. Deep Packet PCAP Time-Machine Hex/ASCII & L7 Normalization Generator
 """
 
+import contextlib
 import json
 import math
 import os
@@ -16,22 +17,27 @@ import random
 import secrets
 import sqlite3
 import sys
+import threading
 import time
 import uuid
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import assets
 import audit
 import auth
 import endpoints
+import logvault
 import network
+import report
+import timeline
 
 KST = timezone(timedelta(hours=9))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -148,28 +154,23 @@ def append_audit_log(conn: sqlite3.Connection, actor_role: str, action_type: str
     audit.append(conn, datetime.now(KST).isoformat(), actor_role, action_type, target, detail, actor_ip, result)
 
 
+@contextmanager
+def open_logs():
+    """로그 보관소. 관제 DB와 다른 파일이다."""
+    logs = logvault.connect(logvault.path_for(DB_PATH))
+    try:
+        yield logs
+    finally:
+        logs.close()
+
+
 def init_db():
     conn = get_db()
     auth.init_schema(conn)
     endpoints.init_schema(conn)
     network.init_schema(conn)
+    assets.init_schema(conn)
     cur = conn.cursor()
-
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS protected_assets (
-        asset_id TEXT PRIMARY KEY,
-        ip_cidr TEXT UNIQUE NOT NULL,
-        hostname TEXT NOT NULL,
-        zone TEXT NOT NULL,
-        os_family TEXT NOT NULL,
-        os_version TEXT NOT NULL,
-        criticality INTEGER NOT NULL,
-        running_services TEXT NOT NULL,
-        known_cves TEXT NOT NULL,
-        fp_suppressed_count INTEGER DEFAULT 0,
-        updated_at TEXT NOT NULL
-    )
-    """)
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS signature_rules (
@@ -187,26 +188,6 @@ def init_db():
         is_enabled INTEGER DEFAULT 1
     )
     """)
-
-    # Seed Protected Assets if empty
-    cur.execute("SELECT COUNT(*) as cnt FROM protected_assets")
-    if cur.fetchone()["cnt"] == 0:
-        now_str = datetime.now(KST).isoformat()
-        assets = [
-            ("ast-01", "10.20.30.15/32", "dmz-api-gw-01", "DMZ-Public", "LINUX", "Ubuntu 24.04 LTS", 5,
-             "nginx 1.26, java-21, spring-boot-3.3", "CVE-2021-44228, CVE-2024-22262", 1420, now_str),
-            ("ast-02", "10.20.30.22/32", "auth-sso-win01", "DMZ-Auth", "WINDOWS", "Windows Server 2022", 5,
-             "iis-10.0, dotnet-8.0, adfs, mssql", "CVE-2023-36884, CVE-2024-38060", 890, now_str),
-            ("ast-03", "10.10.5.100/32", "erp-core-batch", "Internal-Core", "LINUX", "RHEL 9.4", 4,
-             "oracle-19c, xml-rpc-gateway, rsync-backup", "CVE-2023-21839", 640, now_str),
-            ("ast-04", "10.10.8.50/32", "k8s-ingress-node", "Internal-App", "LINUX", "Flatcar Container Linux", 5,
-             "envoy-proxy, grpc-gateway, quic-h3", "CVE-2023-44487", 512, now_str),
-            ("ast-05", "10.10.12.80/32", "his-pacs-storage", "Internal-Med", "BSD", "FreeBSD 14.1-RELEASE", 3,
-             "dicom-tls, zfs-replication, nfs4", "NONE", 310, now_str),
-        ]
-        cur.executemany("""
-        INSERT INTO protected_assets VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, assets)
 
     # Seed Signature Rules if empty
     cur.execute("SELECT COUNT(*) as cnt FROM signature_rules")
@@ -235,6 +216,8 @@ def init_db():
     conn.commit()
     audit.init(conn, datetime.now(KST).isoformat())
     conn.close()
+    with open_logs() as logs:
+        logvault.init_schema(logs)
 
 
 # =====================================================================
@@ -591,9 +574,27 @@ class LoginReq(BaseModel):
     otp: str = Field(default="", pattern=r"^([0-9]{6})?$")
 
 
+class ReportReq(BaseModel):
+    start: int = Field(ge=0, lt=2 ** 33)
+    end: int = Field(ge=0, lt=2 ** 33)
+    customer: str = Field(default="", max_length=100)
+
+
+def purge_logs(path: str):
+    """보관 기간이 지난 로그를 하루에 한 번 지운다."""
+    while True:
+        try:
+            with contextlib.closing(logvault.connect(path)) as logs:
+                logvault.purge(logs, int(time.time()))
+        except (sqlite3.Error, OSError) as e:
+            print(f"오래된 로그를 정리하지 못했습니다: {e}", file=sys.stderr)
+        time.sleep(logvault.DAY)
+
+
 @app.on_event("startup")
 def on_startup():
     init_db()
+    threading.Thread(target=purge_logs, args=(logvault.path_for(DB_PATH),), daemon=True).start()
     conn = get_db()
     if not auth.has_admin(conn):
         print(NO_ADMIN_MESSAGE, file=sys.stderr)
@@ -803,16 +804,6 @@ def api_get_pcap_forensics(flow_id: str):
     }
 
 
-@app.get("/api/v1/context/assets")
-def api_get_assets():
-    conn = get_db()
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM protected_assets ORDER BY criticality DESC")
-    rows = [dict(r) for r in cur.fetchall()]
-    conn.close()
-    return {"assets": rows}
-
-
 @app.get("/api/v1/policies/rules")
 def api_get_rules():
     conn = get_db()
@@ -903,6 +894,98 @@ def api_agent_events(batch: endpoints.EventBatch, request: Request):
         return {"saved": len(saved)}
     finally:
         conn.close()
+
+
+# =====================================================================
+# 로그 보관소, 자산 목록, 사고 시간표
+# =====================================================================
+@app.post("/api/v1/agent/logs")
+def api_agent_logs(batch: logvault.LogBatch, request: Request):
+    with open_logs() as logs:
+        try:
+            return {"saved": logvault.append(logs, request.state.agent, batch.records, int(time.time()))}
+        except logvault.VaultFull as e:
+            raise HTTPException(status_code=503, detail=str(e))
+
+
+@app.post("/api/v1/agent/inventory")
+def api_agent_inventory(inventory: assets.Inventory, request: Request):
+    conn = get_db()
+    try:
+        return {"changes": assets.save(conn, request.state.agent, inventory, int(time.time()))}
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/assets")
+def api_get_assets():
+    with open_logs() as logs:
+        last_logs = logvault.last_received(logs)
+    conn = get_db()
+    try:
+        return assets.overview(conn, last_logs)
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/assets/software")
+def api_find_software(q: str = Query(min_length=2, max_length=100)):
+    conn = get_db()
+    try:
+        return {"found": assets.find_software(conn, q)}
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/timeline")
+def api_get_timeline(start: int = Query(ge=0, lt=2 ** 33), end: int = Query(ge=0, lt=2 ** 33),
+                     agent_id: str = Query(default="", max_length=32), q: str = Query(default="", max_length=100),
+                     notable: bool = True):
+    conn = get_db()
+    try:
+        with open_logs() as logs:
+            return timeline.build(conn, logs, start, end, agent_id, q.strip(), notable)
+    finally:
+        conn.close()
+
+
+@app.get("/api/v1/logs/verify")
+def api_verify_logs():
+    with open_logs() as logs:
+        try:
+            return logvault.verify(logs)
+        except audit.AuditKeyError as e:
+            return {"ok": False, "message": str(e), "batches": 0, "logs": 0}
+
+
+def make_report(start: int, end: int, customer: str = "", sample: bool = False) -> str:
+    """점검 보고서 HTML. 기간이 잘못되면 ValueError."""
+    conn = get_db()
+    try:
+        with open_logs() as logs:
+            try:
+                integrity = logvault.verify(logs)
+            except audit.AuditKeyError as e:
+                integrity = {"ok": False, "message": str(e)}
+            return report.render(report.build(conn, logs, start, end, int(time.time()), integrity), customer.strip(), sample)
+    finally:
+        conn.close()
+
+
+@app.post("/api/v1/report")
+def api_report(req: ReportReq, request: Request):
+    """고객 이름이 접속 기록에 남지 않도록 주소가 아니라 본문으로 받는다."""
+    try:
+        page = make_report(req.start, req.end, req.customer)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    conn = get_db()
+    try:
+        append_audit_log(conn, "SYS_ADMIN", "REPORT_CREATE", "report",
+                         json.dumps({"start": req.start, "end": req.end}), request.client.host)
+    finally:
+        conn.close()
+    return HTMLResponse(page, headers={"Content-Disposition": "attachment; filename=report.html"})
 
 
 # =====================================================================
@@ -1005,6 +1088,8 @@ def api_gateway_sync(status: network.GatewayStatus, request: Request):
     now = int(time.time())
     with admin_change() as conn:
         network.save_gateway_status(conn, request.state.gateway, status, now)
+        if status.seen:
+            assets.save_seen(conn, status.seen, now)
         network.tick(conn, now)
         return network.policy(conn, now)
 
@@ -1097,7 +1182,29 @@ def audit_command(accept: bool):
     sys.exit()
 
 
+def logs_command(accept: bool):
+    """로그 보관소를 검사한다. accept면 확인을 받은 뒤 지금 내용을 새 기준으로 삼는다."""
+    if not os.path.exists(logvault.path_for(DB_PATH)):
+        sys.exit("로그 보관소가 없습니다. 서버를 한 번 실행하세요.")
+    with open_logs() as logs:
+        try:
+            if accept:
+                print("지금 보관 중인 로그를 정상으로 인정합니다. DB를 직접 옮기거나 새로 만든 경우에만 사용하세요.")
+                if input("계속하려면 yes를 입력하세요: ").strip() != "yes":
+                    sys.exit("취소했습니다.")
+                logvault.accept_current(logs)
+            result = logvault.verify(logs)
+        except (audit.AuditKeyError, ValueError, sqlite3.OperationalError) as e:
+            sys.exit(str(e))
+    if not result["ok"]:
+        sys.exit(f"이상 발견: {result['message']}")
+    print(f"정상: {result['message']}")
+    sys.exit()
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] in (["verify-logs"], ["accept-logs"]):
+        logs_command(accept=sys.argv[1] == "accept-logs")
     if sys.argv[1:2] in (["verify-audit"], ["accept-audit"]):
         audit_command(accept=sys.argv[1] == "accept-audit")
     if sys.argv[1:2] == ["set-password"]:

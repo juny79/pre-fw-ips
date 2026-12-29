@@ -21,6 +21,17 @@
 * **`endpoint-agent`** — 서비스 실행(`protect`, `run`)과 실시간 감시 상태 보고 추가
 * **`gateway/tests/`** — 가상 장비로 차단, 격리, 장애(`lab_test.py`)와 이중화 전환(`ha_lab_test.py`), 실제 설치(`install_test.sh`)를 확인하는 시험 추가
 
+### 🗂️ 로그 보관소와 자산 목록 (Log Vault & Assets)
+* **`ems-server/logvault.py`** — 서버와 PC의 운영체제 로그를 별도 파일(`log_vault.db`)에 400일 보관. 묶음마다 서명해 고치거나 지운 흔적을 찾음. `verify-logs`, `accept-logs` 명령 추가
+* **`ems-server/timeline.py`** — 로그, 백신 탐지, 자산 변경, 관리자 조치를 합친 사고 시간표. 관제 화면 "⑧ 사고 시간표" 추가
+* **`ems-server/assets.py`** — 운영체제, 열린 포트, 설치 프로그램을 자동 수집하고 변경을 기록. 게이트웨이가 본 미등록 장비 표시
+  * "③ 자산" 탭의 예시 자산 5건과 `/api/v1/context/assets`를 제거하고 실제 데이터로 교체
+* **`endpoint-agent`** — Windows 이벤트 로그, Linux journald, 자산 정보 수집(`protect --collect`) 추가
+* **`installer/`** — 서버는 수집을 기본으로 켜고 PC는 끔 (`-Collect`, `--collect`, `--no-collect`)
+* **`ems-server/report.py`** — 기간을 정해 확인할 일, 로그 보관 상태, 장비 현황을 담은 점검 보고서(HTML)를 만드는 기능 추가
+* **`endpoint-agent`, `installer/`** — 다른 백신을 쓰는 서버에서 파일 검사 없이 로그와 자산 정보만 보내는 방식 추가 (`--collect-only`, `-CollectOnly`)
+* **`installer/third_party_notices.py`** — 배포할 때 넣을 오픈소스 고지문 생성
+
 ### 🔒 보안 수정 (Security)
 * **`ems-server/app.py`, `ems-server/auth.py` — 로그인 추가와 외부 사이트 요청 차단**
   * 로그인하지 않으면 모든 API를 거부하고 로그인 화면(`ems-server/static/login.html`)만 표시
@@ -49,7 +60,8 @@
 * **`docs/v2.0.0/08_Integrated_Security_Development_Plan.md` (`IPS-DOC-2026-V2.0-08`)** — 실제 침해사고 원인에서 출발한 종합 대응 솔루션 개발계획서 추가
 * **`docs/v2.0.0/09_Endpoint_Antivirus_Feature_Specification.md` (`IPS-DOC-2026-V2.0-09`)** — 공격 유형별 방어 기능 상세도와 백신 개발 명세 추가
 * **`docs/v2.0.0/10_Security_Network_Design_and_Build.md` (`IPS-DOC-2026-V2.0-10`)** — 보안망의 물리, 논리 설계와 설치 설명서 추가
-* **`docs/v2.0.0/11_Progress_Report.md` (`IPS-DOC-2026-V2.0-11`)** — 진행 과정, 구성 관계도, 시험 결과, 방어 현황을 정리한 진행 보고서(문서 버전 `v1.0`)와 그림 4개 추가
+* **`docs/v2.0.0/11_Progress_Report.md` (`IPS-DOC-2026-V2.0-11`)** — 진행 과정, 구성 관계도, 시험 결과, 방어 현황을 정리한 진행 보고서(문서 버전 `v1.0`)와 그림 4개 추가. 로그 보관소와 자산 목록을 반영해 `v1.1`로 올림
+* **`docs/v2.0.0/12_Log_Vault_and_Asset_Inventory.md` (`IPS-DOC-2026-V2.0-12`)** — 로그 보관소와 자산 목록 사용 설명서 추가
 
 ### 🔄 계획 변경 (Changed)
 * **개발 순서 변경 (2026-12-25)** — 로그와 자산 관리(`v2.1.0`)를 먼저 개발하고, 실제 패킷 처리 엔진은 3단계(`v2.3.0`)로 이동
